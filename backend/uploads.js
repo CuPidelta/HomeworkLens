@@ -3,7 +3,7 @@ const Fs = require("fs/promises");
 const Path = require("path");
 const Express = require("express");
 const Db = require("./mysql_db").promise();
-const { requireUser } = require("./auth");
+const { requireInstructor } = require("./auth");
 
 const Router = Express.Router();
 const UPLOAD_DIR = process.env.UPLOAD_DIR || Path.join(__dirname, "uploads");
@@ -30,7 +30,7 @@ function toUpload(row) {
   };
 }
 
-Router.get("/uploads", requireUser, async (req, res) => {
+Router.get("/uploads", requireInstructor, async (req, res) => {
   const [rows] = await Db.query(
     "SELECT id, student_code, file_name, file_type, status FROM uploads WHERE user_id = ? ORDER BY id",
     [req.user.id]
@@ -41,7 +41,7 @@ Router.get("/uploads", requireUser, async (req, res) => {
 // Takes one file as the request body, with its name in ?name=
 Router.post(
   "/uploads",
-  requireUser,
+  requireInstructor,
   Express.raw({ type: "application/octet-stream", limit: "20mb" }),
   async (req, res) => {
     const name =
@@ -88,7 +88,7 @@ Router.post(
   }
 );
 
-Router.delete("/uploads/:id", requireUser, async (req, res) => {
+Router.delete("/uploads/:id", requireInstructor, async (req, res) => {
   const id = /^\d{1,10}$/.test(req.params.id) ? Number(req.params.id) : 0;
   const [rows] = await Db.query(
     "SELECT stored_name FROM uploads WHERE id = ? AND user_id = ?",

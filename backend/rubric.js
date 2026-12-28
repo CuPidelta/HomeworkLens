@@ -1,6 +1,6 @@
 const Express = require("express");
 const Db = require("./mysql_db").promise();
-const { requireUser } = require("./auth");
+const { requireInstructor } = require("./auth");
 
 const Router = Express.Router();
 const MIN_CRITERIA = 5;
@@ -107,7 +107,7 @@ async function saveRubric(req, res, id) {
   }
 }
 
-Router.get("/rubrics", requireUser, async (req, res) => {
+Router.get("/rubrics", requireInstructor, async (req, res) => {
   const [rows] = await Db.query(
     `SELECT rubrics.id, rubrics.title, criteria.criterion, criteria.description, criteria.score
      FROM rubrics JOIN criteria ON criteria.rubric_id = rubrics.id
@@ -126,9 +126,9 @@ Router.get("/rubrics", requireUser, async (req, res) => {
   res.json({ rubrics: [...rubrics.values()] });
 });
 
-Router.post("/rubrics", requireUser, (req, res) => saveRubric(req, res));
+Router.post("/rubrics", requireInstructor, (req, res) => saveRubric(req, res));
 
-Router.put("/rubrics/:id", requireUser, (req, res) => {
+Router.put("/rubrics/:id", requireInstructor, (req, res) => {
   const id = /^\d{1,10}$/.test(req.params.id) ? Number(req.params.id) : 0;
   return saveRubric(req, res, id);
 });

@@ -29,6 +29,7 @@ function SignupPage() {
         username: form.get('username'),
         email: form.get('email'),
         password: form.get('password'),
+        role: form.get('role'),
       })
       setUser(data.user)
     } catch (error) {
@@ -43,6 +44,17 @@ function SignupPage() {
       <section className="auth-card">
         <h1>Create your Account</h1>
         <form onSubmit={handleSubmit}>
+          <fieldset className="auth-role">
+            <legend>Role</legend>
+            <label>
+              <input type="radio" name="role" value="instructor" required />
+              Instructor
+            </label>
+            <label>
+              <input type="radio" name="role" value="student" required />
+              Student
+            </label>
+          </fieldset>
           <AuthField
             icon={userIcon}
             label="Username"

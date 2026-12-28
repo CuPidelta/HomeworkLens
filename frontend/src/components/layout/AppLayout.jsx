@@ -10,9 +10,13 @@ const tabs = [
   { hash: '#evaluation', label: 'Evaluation' },
 ]
 
+const studentTabs = tabs.filter((tab) => tab.hash === '#results')
+
 function AppLayout({ active, children }) {
   const { user, setUser } = useContext(AuthContext)
   const [logoutFailed, setLogoutFailed] = useState(false)
+
+  const visibleTabs = user.role === 'student' ? studentTabs : tabs
 
   async function handleLogout() {
     try {
@@ -29,7 +33,7 @@ function AppLayout({ active, children }) {
       <header className="app-header">
         <p className="app-logo">HomeworkLens</p>
         <nav className="app-nav" aria-label="Main">
-          {tabs.map((tab) => (
+          {visibleTabs.map((tab) => (
             <a
               key={tab.hash}
               href={tab.hash}
@@ -42,7 +46,7 @@ function AppLayout({ active, children }) {
         <button
           type="button"
           className="app-logout"
-          title={`Logged in as ${user.username}`}
+          title={`Logged in as ${user.username} (${user.role})`}
           onClick={handleLogout}
         >
           {logoutFailed ? 'Try again' : 'Log out'}

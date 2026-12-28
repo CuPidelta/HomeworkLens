@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage.jsx'
 import ResultsPage from './pages/ResultsPage.jsx'
 import RubricsPage from './pages/RubricsPage.jsx'
 import SignupPage from './pages/SignupPage.jsx'
+import StudentResultsPage from './pages/StudentResultsPage.jsx'
 import UploadsPage from './pages/UploadsPage.jsx'
 
 function subscribe(onChange) {
@@ -16,6 +17,10 @@ function subscribe(onChange) {
 function choosePage(user, hash) {
   if (!user) {
     return hash === '#signup' ? <SignupPage /> : <LoginPage />
+  }
+
+  if (user.role === 'student') {
+    return <StudentResultsPage />
   }
 
   switch (hash) {

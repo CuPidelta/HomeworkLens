@@ -65,6 +65,38 @@
   }
 }
 
+.auth-role {
+  display: flex;
+  align-items: center;
+  gap: calc(40 * var(--u));
+  margin: 0 0 calc(26 * var(--u));
+  padding: 0 calc(31 * var(--u));
+  border: 0;
+  font-size: max(14px, 28 * var(--u));
+
+  /* Floated, so the legend lines up with the choices. */
+  legend {
+    float: left;
+    padding: 0;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: calc(56 * var(--u));
+    cursor: pointer;
+  }
+
+  input {
+    width: 1em;
+    height: 1em;
+    margin: 0;
+    accent-color: var(--green-dark);
+    cursor: pointer;
+  }
+}
+
 .auth-toggle {
   display: flex;
   padding: 0;
@@ -150,7 +182,7 @@
   font-size: calc(32 * var(--u));
 }
 
-/* Sign up: green panel on the left, no grey card, four tighter fields. */
+/* Sign up: green panel on the left, no grey card, tighter fields. */
 .auth--signup {
   grid-template-columns: 780fr 716fr;
 
@@ -163,12 +195,12 @@
     background: none;
 
     h1 {
-      margin-bottom: calc(62 * var(--u));
+      margin-bottom: calc(32 * var(--u));
     }
   }
 
   .auth-field {
-    margin-bottom: calc(39 * var(--u));
+    margin-bottom: calc(26 * var(--u));
   }
 
   .auth-submit {

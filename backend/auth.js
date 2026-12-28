@@ -8,6 +8,7 @@ const scrypt = promisify(Crypto.scrypt);
 
 const COOKIE = "session";
 const SESSION_DAYS = 7;
+const ROLES = ["instructor", "student"];
 const SCRYPT = { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 };
 
 async function hashPassword(password) {
@@ -63,7 +64,7 @@ async function findUser(req) {
   }
 
   const [rows] = await Db.query(
-    `SELECT users.id, users.username, users.email
+    `SELECT users.id, users.username, users.email, users.role
      FROM sessions JOIN users ON users.id = sessions.user_id
      WHERE sessions.token_hash = ? AND sessions.expires_at > NOW()`,
     [hashToken(token)]
@@ -80,11 +81,25 @@ async function requireUser(req, res, next) {
   next();
 }
 
+// The same, for routes that students may not use.
+const requireInstructor = [
+  requireUser,
+  (req, res, next) => {
+    if (req.user.role !== "instructor") {
+      return res.status(403).json({ error: "Only instructors can do this." });
+    }
+    next();
+  }
+];
+
 function readText(value) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function findSignupProblem(username, email, password) {
+function findSignupProblem(username, email, password, role) {
+  if (!ROLES.includes(role)) {
+    return "Choose instructor or student.";
+  }
   if (!username || username.length > 50) {
     return "Enter a username of up to 50 characters.";
   }
@@ -101,11 +116,11 @@ function findSignupProblem(username, email, password) {
 }
 
 Router.post("/signup", async (req, res) => {
-  const { password } = req.body ?? {};
+  const { password, role } = req.body ?? {};
   const username = readText(req.body?.username);
   const email = readText(req.body?.email).toLowerCase();
 
-  const problem = findSignupProblem(username, email, password);
+  const problem = findSignupProblem(username, email, password, role);
   if (problem) {
     return res.status(400).json({ error: problem });
   }
@@ -113,8 +128,8 @@ Router.post("/signup", async (req, res) => {
   let userId;
   try {
     const [result] = await Db.query(
-      "INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)",
-      [username, email, await hashPassword(password)]
+      "INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)",
+      [username, email, await hashPassword(password), role]
     );
     userId = result.insertId;
   } catch (Err) {
@@ -126,7 +141,7 @@ Router.post("/signup", async (req, res) => {
   }
 
   await startSession(res, userId);
-  res.status(201).json({ user: { id: userId, username, email } });
+  res.status(201).json({ user: { id: userId, username, email, role } });
 });
 
 Router.post("/login", async (req, res) => {
@@ -138,7 +153,7 @@ Router.post("/login", async (req, res) => {
   }
 
   const [rows] = await Db.query(
-    "SELECT id, username, email, password_hash FROM users WHERE email = ?",
+    "SELECT id, username, email, password_hash, role FROM users WHERE email = ?",
     [email]
   );
   const user = rows[0];
@@ -153,7 +168,12 @@ Router.post("/login", async (req, res) => {
 
   await startSession(res, user.id);
   res.json({
-    user: { id: user.id, username: user.username, email: user.email }
+    user: {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      role: user.role
+    }
   });
 });
 
@@ -173,4 +193,4 @@ Router.get("/me", async (req, res) => {
   res.json({ user: await findUser(req) });
 });
 
-module.exports = { Router, requireUser };
+module.exports = { Router, requireUser, requireInstructor };
