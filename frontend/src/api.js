@@ -31,6 +31,10 @@ export function api(path, body) {
   })
 }
 
+export function deleteUpload(id) {
+  return request(`/uploads/${id}`, { method: 'DELETE' })
+}
+
 export function uploadFile(file) {
   return request(`/uploads?name=${encodeURIComponent(file.name)}`, {
     method: 'POST',

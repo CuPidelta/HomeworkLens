@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, uploadFile } from '../api.js'
+import { api, deleteUpload, uploadFile } from '../api.js'
 import AppLayout from '../components/layout/AppLayout.jsx'
 import './UploadsPage.css'
 
@@ -9,6 +9,7 @@ const maxFileSize = 20 * 1024 * 1024
 const statuses = {
   uploading: 'Uploading...',
   failed: 'Upload failed',
+  deleting: 'Deleting...',
   ready: 'Ready',
   processed: 'Processed',
   processing: 'Processing...',
@@ -100,6 +101,36 @@ function UploadsPage() {
         })
         setMessage(error.message)
       }
+    }
+  }
+
+  function removeRow(id) {
+    setUploads((current) => current.filter((row) => row.id !== id))
+  }
+
+  async function handleDelete(row) {
+    setMessage('')
+    // Rejected and failed files were never stored, so there is nothing to lose.
+    if (row.status === 'rejected' || row.status === 'failed') {
+      removeRow(row.id)
+      return
+    }
+    if (!window.confirm(`Delete ${row.name}? This cannot be undone.`)) {
+      return
+    }
+
+    replaceRow(row.id, { status: 'deleting' })
+    try {
+      await deleteUpload(row.id)
+      removeRow(row.id)
+      setMessage(`${row.name} was deleted.`)
+    } catch (error) {
+      if (error.status === 404) {
+        removeRow(row.id)
+      } else {
+        replaceRow(row.id, { status: row.status })
+      }
+      setMessage(error.message)
     }
   }
 
@@ -222,9 +253,23 @@ function UploadsPage() {
                   <td className="file-name">{row.name}</td>
                   <td>{row.type ?? '—'}</td>
                   <td className="file-status">
-                    <span className={`status status--${row.status}`}>
-                      {statuses[row.status]}
-                    </span>
+                    <div>
+                      <span className={`status status--${row.status}`}>
+                        {statuses[row.status]}
+                      </span>
+                      {row.status !== 'uploading' &&
+                        row.status !== 'deleting' && (
+                          <button
+                            type="button"
+                            className="delete-button"
+                            aria-label={`Delete ${row.name}`}
+                            title="Delete"
+                            onClick={() => handleDelete(row)}
+                          >
+                            ✕
+                          </button>
+                        )}
+                    </div>
                   </td>
                 </tr>
               ))}

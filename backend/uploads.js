@@ -88,4 +88,23 @@ Router.post(
   }
 );
 
+Router.delete("/uploads/:id", requireUser, async (req, res) => {
+  const id = /^\d{1,10}$/.test(req.params.id) ? Number(req.params.id) : 0;
+  const [rows] = await Db.query(
+    "SELECT stored_name FROM uploads WHERE id = ? AND user_id = ?",
+    [id, req.user.id]
+  );
+  if (rows.length === 0) {
+    return res.status(404).json({ error: "That file no longer exists." });
+  }
+
+  // File first: if this fails, the row stays and deleting can be tried again.
+  await Fs.rm(Path.join(UPLOAD_DIR, rows[0].stored_name), { force: true });
+  await Db.query("DELETE FROM uploads WHERE id = ? AND user_id = ?", [
+    id,
+    req.user.id
+  ]);
+  res.json({ deleted: true });
+});
+
 module.exports = Router;

@@ -90,6 +90,10 @@ function RubricsPage() {
     ])
   }
 
+  function deleteCriterion(id) {
+    setRows((current) => current.filter((row) => row.id !== id))
+  }
+
   function handleCancel() {
     setRows(saved)
     setEditing(false)
@@ -172,6 +176,18 @@ function RubricsPage() {
                     aria-label={`Score ${index + 1}`}
                     value={row.score}
                   />
+                  {editing && rows.length > 1 && (
+                    <button
+                      type="button"
+                      className="delete-button"
+                      disabled={sending}
+                      aria-label={`Delete criterion ${index + 1}`}
+                      title="Delete"
+                      onClick={() => deleteCriterion(row.id)}
+                    >
+                      ✕
+                    </button>
+                  )}
                 </li>
               )
             })}
