@@ -1,6 +1,6 @@
 /* --u is one Figma pixel: the 1440px wide frame scales down to fit the window. */
 .app {
-  --u: clamp(0.6px, 100vw / 1440, 1px);
+  --u: clamp(0.55px, 100vw / 1440, 1px);
 
   min-height: 100svh;
   font-weight: 600;
