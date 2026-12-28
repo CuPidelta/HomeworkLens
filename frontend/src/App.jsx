@@ -1,11 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { api } from './api.js'
 import { AuthContext } from './AuthContext.js'
+import ClassesPage from './pages/ClassesPage.jsx'
 import EvaluationPage from './pages/EvaluationPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import ResultsPage from './pages/ResultsPage.jsx'
 import RubricsPage from './pages/RubricsPage.jsx'
 import SignupPage from './pages/SignupPage.jsx'
+import StudentClassesPage from './pages/StudentClassesPage.jsx'
 import StudentResultsPage from './pages/StudentResultsPage.jsx'
 import UploadsPage from './pages/UploadsPage.jsx'
 
@@ -20,10 +22,12 @@ function choosePage(user, hash) {
   }
 
   if (user.role === 'student') {
-    return <StudentResultsPage />
+    return hash === '#results' ? <StudentResultsPage /> : <StudentClassesPage />
   }
 
   switch (hash) {
+    case '#classes':
+      return <ClassesPage />
     case '#uploads':
       return <UploadsPage />
     case '#results':

@@ -1,4 +1,4 @@
--- Creates the tables for sign up, login, rubrics and uploads. Safe to run more than once.
+-- Creates the tables for sign up, login, rubrics, classes and uploads. Safe to run more than once.
 -- Run it in the Supabase dashboard: SQL Editor > paste > Run.
 
 CREATE TABLE IF NOT EXISTS users (
@@ -44,6 +44,38 @@ CREATE TABLE IF NOT EXISTS criteria (
   UNIQUE (rubric_id, position)
 );
 
+-- An instructor's classes. Students join with the code.
+CREATE TABLE IF NOT EXISTS classes (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  name VARCHAR(100) NOT NULL,
+  code CHAR(6) NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS classes_user ON classes (user_id);
+
+CREATE TABLE IF NOT EXISTS class_members (
+  class_id INTEGER NOT NULL REFERENCES classes (id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (class_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS class_members_user ON class_members (user_id);
+
+-- The work a class has to hand in, and the rubric it is scored with.
+CREATE TABLE IF NOT EXISTS assignments (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  class_id INTEGER NOT NULL REFERENCES classes (id) ON DELETE CASCADE,
+  rubric_id INTEGER NOT NULL REFERENCES rubrics (id),
+  title VARCHAR(100) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS assignments_class ON assignments (class_id);
+CREATE INDEX IF NOT EXISTS assignments_rubric ON assignments (rubric_id);
+
 -- Uploaded assignments. The files themselves are in the "assignments" bucket.
 CREATE TABLE IF NOT EXISTS uploads (
   id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -58,6 +90,13 @@ CREATE TABLE IF NOT EXISTS uploads (
 
 CREATE INDEX IF NOT EXISTS uploads_user ON uploads (user_id);
 
+-- Set when a student hands in their own work; empty for an instructor's uploads.
+-- An assignment can't be deleted while files point to it.
+ALTER TABLE uploads ADD COLUMN IF NOT EXISTS assignment_id INTEGER REFERENCES assignments (id);
+
+-- One file per student for each assignment.
+CREATE UNIQUE INDEX IF NOT EXISTS uploads_assignment_user ON uploads (assignment_id, user_id);
+
 -- Supabase can show tables through a public web API. Row level security without
 -- any policies closes that door; the backend connects as the owner and still works.
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -65,8 +104,12 @@ ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE rubrics ENABLE ROW LEVEL SECURITY;
 ALTER TABLE criteria ENABLE ROW LEVEL SECURITY;
 ALTER TABLE uploads ENABLE ROW LEVEL SECURITY;
+ALTER TABLE classes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE class_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE assignments ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON users, sessions, rubrics, criteria, uploads FROM anon, authenticated;
+REVOKE ALL ON users, sessions, rubrics, criteria, uploads, classes, class_members, assignments
+  FROM anon, authenticated;
 
 -- A private bucket for the uploaded files.
 INSERT INTO storage.buckets (id, name, public)

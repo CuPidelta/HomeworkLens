@@ -1,81 +1,49 @@
-const Crypto = require("crypto");
-const Path = require("path");
 const Express = require("express");
 const Db = require("./db");
 const { requireInstructor } = require("./auth");
-const { saveFile, deleteFile } = require("./storage");
+const { receiveFile, storeFile } = require("./files");
+const { deleteFile } = require("./storage");
 
 const Router = Express.Router();
 
-const PNG_START = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const JPG_START = Buffer.from([0xff, 0xd8, 0xff]);
-const isJpg = (data) => data.subarray(0, 3).equals(JPG_START);
-
-// Checks what is inside the file, because a name can say anything.
-const contentChecks = {
-  PDF: (data) => data.subarray(0, 1024).includes("%PDF-"),
-  JPG: isJpg,
-  JPEG: isJpg,
-  PNG: (data) => data.subarray(0, 8).equals(PNG_START)
-};
-
-const contentTypes = {
-  PDF: "application/pdf",
-  JPG: "image/jpeg",
-  JPEG: "image/jpeg",
-  PNG: "image/png"
-};
+// An instructor's own uploads, and what students submitted to their classes.
+const VISIBLE_UPLOADS = `
+  uploads
+    LEFT JOIN assignments ON assignments.id = uploads.assignment_id
+    LEFT JOIN classes ON classes.id = assignments.class_id
+    JOIN users ON users.id = uploads.user_id
+  WHERE (uploads.user_id = $1 OR classes.user_id = $1)`;
 
 function toUpload(row) {
   return {
     id: row.id,
-    student: row.student_code,
+    // Students are known by their account, other files by the code in the name.
+    student: row.assignment ? row.username : row.student_code,
     name: row.file_name,
     type: row.file_type,
-    status: row.status
+    status: row.status,
+    assignment: row.assignment && `${row.assignment} · ${row.class_name}`
   };
 }
 
 Router.get("/uploads", requireInstructor, async (req, res) => {
   const { rows } = await Db.query(
-    "SELECT id, student_code, file_name, file_type, status FROM uploads WHERE user_id = $1 ORDER BY id",
+    `SELECT uploads.id, student_code, file_name, file_type, status, username,
+       assignments.title AS assignment, classes.name AS class_name
+     FROM ${VISIBLE_UPLOADS} ORDER BY uploads.id`,
     [req.user.id]
   );
   res.json({ uploads: rows.map(toUpload) });
 });
 
-// Takes one file as the request body, with its name in ?name=
 Router.post(
   "/uploads",
   requireInstructor,
-  Express.raw({ type: "application/octet-stream", limit: "20mb" }),
+  receiveFile,
   async (req, res) => {
-    const name =
-      typeof req.query.name === "string"
-        ? req.query.name.replace(/[\u0000-\u001f\u007f]/g, "").trim()
-        : "";
-    const type = Path.extname(name).slice(1).toUpperCase();
-
-    if (!name || name.length > 255) {
-      return res
-        .status(400)
-        .json({ error: "The file needs a name of up to 255 characters." });
-    }
-    if (
-      !Object.hasOwn(contentChecks, type) ||
-      !Buffer.isBuffer(req.body) ||
-      !contentChecks[type](req.body)
-    ) {
-      return res
-        .status(415)
-        .json({ error: `${name} is not a working PDF, JPG or PNG file.` });
-    }
-
-    // Stored under a random name, so the original name never becomes a path.
-    const storedName = Crypto.randomUUID();
+    const { name, type } = req.file;
     const student = name.match(/^S-\d{1,18}/i)?.[0].toUpperCase() ?? null;
-
-    await saveFile(storedName, req.body, contentTypes[type]);
+    const storedName = await storeFile(req.file);
 
     try {
       const { rows } = await Db.query(
@@ -95,8 +63,8 @@ Router.post(
 Router.delete("/uploads/:id", requireInstructor, async (req, res) => {
   const id = /^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
   const { rows } = await Db.query(
-    "SELECT stored_name FROM uploads WHERE id = $1 AND user_id = $2",
-    [id, req.user.id]
+    `SELECT stored_name FROM ${VISIBLE_UPLOADS} AND uploads.id = $2`,
+    [req.user.id, id]
   );
   if (rows.length === 0) {
     return res.status(404).json({ error: "That file no longer exists." });
@@ -104,9 +72,10 @@ Router.delete("/uploads/:id", requireInstructor, async (req, res) => {
 
   // File first: if this fails, the row stays and deleting can be tried again.
   await deleteFile(rows[0].stored_name);
-  await Db.query("DELETE FROM uploads WHERE id = $1 AND user_id = $2", [
+  // The stored name keeps a file that a student has just replaced it with.
+  await Db.query("DELETE FROM uploads WHERE id = $1 AND stored_name = $2", [
     id,
-    req.user.id
+    rows[0].stored_name
   ]);
   res.json({ deleted: true });
 });

@@ -82,16 +82,21 @@ async function requireUser(req, res, next) {
   next();
 }
 
-// The same, for routes that students may not use.
-const requireInstructor = [
-  requireUser,
-  (req, res, next) => {
-    if (req.user.role !== "instructor") {
-      return res.status(403).json({ error: "Only instructors can do this." });
+// The same, for routes that only one role may use.
+function requireRole(role) {
+  return [
+    requireUser,
+    (req, res, next) => {
+      if (req.user.role !== role) {
+        return res.status(403).json({ error: `Only ${role}s can do this.` });
+      }
+      next();
     }
-    next();
-  }
-];
+  ];
+}
+
+const requireInstructor = requireRole("instructor");
+const requireStudent = requireRole("student");
 
 function readText(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -217,4 +222,4 @@ Router.get("/me", async (req, res) => {
   res.json({ user: await findUser(req) });
 });
 
-module.exports = { Router, requireUser, requireInstructor };
+module.exports = { Router, requireInstructor, requireStudent };

@@ -1,40 +1,40 @@
-import { useContext, useState } from 'react'
-import { api } from '../api.js'
-import emailIcon from '../assets/auth/email.png'
-import userIcon from '../assets/auth/user.png'
-import { AuthContext } from '../AuthContext.js'
-import AuthBrand from '../components/auth/AuthBrand.jsx'
-import AuthField from '../components/auth/AuthField.jsx'
-import PasswordField from '../components/auth/PasswordField.jsx'
-import '../components/auth/auth.css'
+import { useContext, useState } from "react";
+import { api } from "../api.js";
+import emailIcon from "../assets/auth/email.png";
+import userIcon from "../assets/auth/user.png";
+import { AuthContext } from "../AuthContext.js";
+import AuthBrand from "../components/auth/AuthBrand.jsx";
+import AuthField from "../components/auth/AuthField.jsx";
+import PasswordField from "../components/auth/PasswordField.jsx";
+import "../components/auth/auth.css";
 
 function SignupPage() {
-  const { setUser } = useContext(AuthContext)
-  const [message, setMessage] = useState('')
-  const [sending, setSending] = useState(false)
+  const { setUser } = useContext(AuthContext);
+  const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
 
   async function handleSubmit(event) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
 
-    if (form.get('password') !== form.get('confirmPassword')) {
-      setMessage('Passwords do not match.')
-      return
+    if (form.get("password") !== form.get("confirmPassword")) {
+      setMessage("Passwords do not match.");
+      return;
     }
 
-    setMessage('')
-    setSending(true)
+    setMessage("");
+    setSending(true);
     try {
-      const data = await api('/signup', {
-        username: form.get('username'),
-        email: form.get('email'),
-        password: form.get('password'),
-        role: form.get('role'),
-      })
-      setUser(data.user)
+      const data = await api("/signup", {
+        username: form.get("username"),
+        email: form.get("email"),
+        password: form.get("password"),
+        role: form.get("role"),
+      });
+      setUser(data.user);
     } catch (error) {
-      setMessage(error.message)
-      setSending(false)
+      setMessage(error.message);
+      setSending(false);
     }
   }
 
@@ -42,7 +42,7 @@ function SignupPage() {
     <main className="auth auth--signup">
       <AuthBrand />
       <section className="auth-form">
-        <p className="auth-eyebrow">{'HOMEWORKLENS  /  ACCESS'}</p>
+        <p className="auth-eyebrow">{"HOMEWORKLENS  /  ACCESS"}</p>
         <h1>Create your account</h1>
         <p className="auth-intro">
           Set up your HomeworkLens account to get started.
@@ -73,7 +73,7 @@ function SignupPage() {
             label="Email"
             type="email"
             name="email"
-            placeholder="name@example.com"
+            placeholder="Your Email"
             autoComplete="email"
           />
           <PasswordField
@@ -106,7 +106,7 @@ function SignupPage() {
         </p>
       </section>
     </main>
-  )
+  );
 }
 
-export default SignupPage
+export default SignupPage;

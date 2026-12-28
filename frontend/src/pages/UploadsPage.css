@@ -41,30 +41,9 @@
   color: var(--navy);
 }
 
-.drop-browse {
-  position: relative;
-  display: grid;
-  place-items: center;
+.drop-zone .file-button {
   width: 152px;
   margin-top: calc(31 * var(--u));
-  padding: 0;
-
-  input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    opacity: 0;
-    cursor: pointer;
-
-    &::file-selector-button {
-      cursor: pointer;
-    }
-  }
-
-  &:focus-within {
-    outline: 3px solid var(--teal);
-    outline-offset: 2px;
-  }
 }
 
 .analysis {
@@ -196,8 +175,15 @@
     font-weight: 600;
   }
 
+  .file-student,
   .file-name {
     overflow-wrap: anywhere;
+  }
+
+  .file-name small {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
   }
 }
 
@@ -206,35 +192,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-}
-
-.status {
-  padding: 0 10px;
-  border-radius: 8px;
-  background: #e7edf4;
-  font-size: max(12px, 14 * var(--u));
-  font-weight: 600;
-  line-height: max(28px, 32 * var(--u));
-  white-space: nowrap;
-}
-
-.status--processed {
-  background: var(--teal-soft);
-  color: var(--teal);
-}
-
-.status--processing,
-.status--uploading,
-.status--deleting,
-.status--unreadable {
-  background: var(--amber-soft);
-  color: var(--amber);
-}
-
-.status--failed,
-.status--rejected {
-  background: var(--red-soft);
-  color: var(--red);
 }
 
 @media (max-width: 800px) {

@@ -4,6 +4,7 @@ const Cors = require("cors");
 const Auth = require("./auth");
 const Rubric = require("./rubric");
 const Uploads = require("./uploads");
+const Classes = require("./classes");
 
 
 const App = Express();
@@ -18,6 +19,7 @@ App.use(Express.json());
 App.use("/api", Auth.Router);
 App.use("/api", Rubric);
 App.use("/api", Uploads);
+App.use("/api", Classes);
 
 // The website itself, after "npm run build" in frontend.
 App.use(Express.static(Path.join(__dirname, "../frontend/dist")));

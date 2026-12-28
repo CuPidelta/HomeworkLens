@@ -1,3 +1,5 @@
+export const maxFileSize = 20 * 1024 * 1024
+
 async function request(path, options) {
   let response
   let data
@@ -31,12 +33,12 @@ export function api(path, body, method = 'POST') {
   })
 }
 
-export function deleteUpload(id) {
-  return request(`/uploads/${id}`, { method: 'DELETE' })
+export function remove(path) {
+  return request(path, { method: 'DELETE' })
 }
 
-export function uploadFile(file) {
-  return request(`/uploads?name=${encodeURIComponent(file.name)}`, {
+export function uploadFile(file, path = '/uploads') {
+  return request(`${path}?name=${encodeURIComponent(file.name)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/octet-stream' },
     body: file,

@@ -6,12 +6,15 @@ import './AppLayout.css'
 
 const tabs = [
   { hash: '#rubrics', label: 'Rubrics' },
+  { hash: '#classes', label: 'Classes' },
   { hash: '#uploads', label: 'Uploads' },
   { hash: '#results', label: 'Results' },
   { hash: '#evaluation', label: 'Evaluation' },
 ]
 
-const studentTabs = tabs.filter((tab) => tab.hash === '#results')
+const studentTabs = tabs.filter((tab) =>
+  ['#classes', '#results'].includes(tab.hash),
+)
 
 function AppLayout({ active, children }) {
   const { user, setUser } = useContext(AuthContext)

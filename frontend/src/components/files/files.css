@@ -1,0 +1,52 @@
+.file-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+
+    &::file-selector-button {
+      cursor: pointer;
+    }
+  }
+
+  &:focus-within {
+    outline: 3px solid var(--teal);
+    outline-offset: 2px;
+  }
+}
+
+.status {
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #e7edf4;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 32px;
+  white-space: nowrap;
+}
+
+.status--processed,
+.status--submitted {
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.status--processing,
+.status--uploading,
+.status--deleting,
+.status--unreadable {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.status--failed,
+.status--rejected {
+  background: var(--red-soft);
+  color: var(--red);
+}

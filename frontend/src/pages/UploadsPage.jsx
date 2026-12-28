@@ -1,22 +1,12 @@
 import { useEffect, useState } from 'react'
-import { api, deleteUpload, uploadFile } from '../api.js'
+import { api, maxFileSize, remove, uploadFile } from '../api.js'
+import FileButton from '../components/files/FileButton.jsx'
+import StatusBadge from '../components/files/StatusBadge.jsx'
 import AppLayout from '../components/layout/AppLayout.jsx'
 import PageHeader from '../components/layout/PageHeader.jsx'
 import './UploadsPage.css'
 
 const acceptedTypes = ['PDF', 'JPG', 'JPEG', 'PNG']
-const maxFileSize = 20 * 1024 * 1024
-
-const statuses = {
-  uploading: 'Uploading...',
-  failed: 'Upload failed',
-  deleting: 'Deleting...',
-  ready: 'Ready',
-  processed: 'Processed',
-  processing: 'Processing...',
-  unreadable: 'Unreadable: retake photo',
-  rejected: 'Rejected: unsupported format',
-}
 
 let lastLocalId = 0
 
@@ -127,7 +117,7 @@ function UploadsPage() {
 
     replaceRow(row.id, { status: 'deleting' })
     try {
-      await deleteUpload(row.id)
+      await remove(`/uploads/${row.id}`)
       removeRow(row.id)
       setMessage(`${row.name} was deleted.`)
     } catch (error) {
@@ -144,12 +134,6 @@ function UploadsPage() {
     event.preventDefault()
     setDragging(false)
     addFiles(event.dataTransfer.files)
-  }
-
-  function handleBrowse(event) {
-    addFiles(event.target.files)
-    // Lets the same file be chosen again.
-    event.target.value = ''
   }
 
   function handleSubmit(event) {
@@ -170,7 +154,8 @@ function UploadsPage() {
     }
 
     // TODO: start the analysis once the backend has a route for it. The chosen
-    // rubric's id is in the form's "rubric" field.
+    // rubric's id is in the form's "rubric" field; students' files use the rubric
+    // of their assignment instead.
     setMessage('Analysis is not connected to the server yet.')
   }
 
@@ -198,16 +183,9 @@ function UploadsPage() {
             </span>
             <p className="drop-title">Drag and drop files here</p>
             <p>or choose files from your computer</p>
-            <label className="button drop-browse">
+            <FileButton multiple disabled={!uploads} onFiles={addFiles}>
               Browse files
-              <input
-                type="file"
-                multiple
-                disabled={!uploads}
-                accept=".pdf,.jpg,.jpeg,.png"
-                onChange={handleBrowse}
-              />
-            </label>
+            </FileButton>
           </section>
 
           <form className="card analysis" onSubmit={handleSubmit}>
@@ -279,13 +257,14 @@ function UploadsPage() {
               {uploads?.map((row) => (
                 <tr key={row.id}>
                   <td className="file-student">{row.student ?? '—'}</td>
-                  <td className="file-name">{row.name}</td>
+                  <td className="file-name">
+                    {row.name}
+                    {row.assignment && <small>{row.assignment}</small>}
+                  </td>
                   <td>{row.type ?? '—'}</td>
                   <td className="file-status">
                     <div>
-                      <span className={`status status--${row.status}`}>
-                        {statuses[row.status]}
-                      </span>
+                      <StatusBadge status={row.status} />
                       {row.status !== 'uploading' &&
                         row.status !== 'deleting' && (
                           <button

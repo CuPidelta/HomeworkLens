@@ -1,0 +1,181 @@
+.classes {
+  display: grid;
+  gap: 24px;
+
+  .page-header {
+    margin-bottom: calc(8 * var(--u));
+  }
+
+  h2 {
+    font-size: max(17px, 20 * var(--u));
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    color: var(--navy);
+  }
+
+  h3 {
+    margin: 20px 0 4px;
+    font-size: max(13px, 15 * var(--u));
+    font-weight: 600;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .card {
+    padding: 20px 24px;
+  }
+}
+
+.classes-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+
+  label {
+    display: grid;
+    flex: 1 1 200px;
+    gap: 6px;
+    min-width: 0;
+    font-size: max(13px, 15 * var(--u));
+    font-weight: 600;
+  }
+
+  :is(input, select) {
+    width: 100%;
+    height: 48px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--navy);
+  }
+
+  select {
+    padding-right: 44px;
+    appearance: none;
+    background: #fff url('../assets/uploads/arrow-down.png') no-repeat right
+      16px center / 16px;
+    text-overflow: ellipsis;
+  }
+}
+
+.classes-message:empty {
+  display: none;
+}
+
+.class-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  h2 {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.class-code {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--teal-soft);
+  color: var(--teal);
+
+  strong {
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    user-select: all;
+  }
+}
+
+.class-note {
+  color: var(--muted);
+}
+
+.class-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 55px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.class-row-text {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  strong {
+    font-weight: 600;
+    color: var(--navy);
+  }
+
+  small {
+    display: block;
+    font-size: 14px;
+    color: var(--muted);
+  }
+}
+
+.class-row-problem:empty {
+  display: none;
+}
+
+.class-row-text .class-row-problem {
+  color: var(--red);
+}
+
+.class-students {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 2px 4px 2px 12px;
+    border-radius: 8px;
+    background: var(--tint);
+    overflow-wrap: anywhere;
+  }
+}
+
+.class-card .classes-form {
+  margin-top: 16px;
+}
+
+@media (max-width: 800px) {
+  .classes {
+    gap: 16px;
+
+    .card {
+      padding: 16px;
+    }
+  }
+
+  .class-row-text {
+    flex-basis: 120px;
+  }
+
+  .class-head {
+    flex-wrap: wrap;
+
+    h2 {
+      flex-basis: 70%;
+    }
+
+    .class-code {
+      order: 1;
+    }
+  }
+}
