@@ -10,7 +10,7 @@ import PasswordField from "../components/auth/PasswordField.jsx";
 import "../components/auth/auth.css";
 
 function SignupPage() {
-  const { setUser } = useContext(AuthContext);
+  const { setNewEmail } = useContext(AuthContext);
   const [role, setRole] = useState("");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -34,7 +34,8 @@ function SignupPage() {
         role,
         instructorCode: form.get("instructorCode"),
       });
-      setUser(data.user);
+      setNewEmail(data.email);
+      window.location.hash = "#login";
     } catch (error) {
       setMessage(error.message);
       setSending(false);

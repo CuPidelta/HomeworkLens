@@ -8,8 +8,9 @@ import PasswordField from '../components/auth/PasswordField.jsx'
 import '../components/auth/auth.css'
 
 function LoginPage() {
-  const { setUser } = useContext(AuthContext)
+  const { setUser, newEmail, setNewEmail } = useContext(AuthContext)
   const [message, setMessage] = useState('')
+  const [created, setCreated] = useState(newEmail !== '')
   const [sending, setSending] = useState(false)
 
   async function handleSubmit(event) {
@@ -17,12 +18,14 @@ function LoginPage() {
     const form = new FormData(event.currentTarget)
 
     setMessage('')
+    setCreated(false)
     setSending(true)
     try {
       const data = await api('/login', {
         email: form.get('email'),
         password: form.get('password'),
       })
+      setNewEmail('')
       setUser(data.user)
     } catch (error) {
       setMessage(error.message)
@@ -38,12 +41,18 @@ function LoginPage() {
           Welcome <span>back</span>
         </h1>
         <p className="auth-intro">Sign in to your HomeworkLens workspace.</p>
+        {created && (
+          <p className="auth-success" role="alert">
+            Your account was created. Sign in to continue.
+          </p>
+        )}
         <form onSubmit={handleSubmit}>
           <AuthField
             icon={emailIcon}
             label="Email"
             type="email"
             name="email"
+            defaultValue={newEmail}
             placeholder="name@example.com"
             autoComplete="email"
           />

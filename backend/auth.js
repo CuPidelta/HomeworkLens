@@ -175,13 +175,11 @@ Router.post("/signup", instructorCodeLimit, async (req, res) => {
     });
   }
 
-  let userId;
   try {
-    const { rows } = await Db.query(
-      "INSERT INTO users (username, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id",
+    await Db.query(
+      "INSERT INTO users (username, email, password_hash, role) VALUES ($1, $2, $3, $4)",
       [username, email, await hashPassword(password), role]
     );
-    userId = rows[0].id;
   } catch (Err) {
     // 23505 means the name or email is already in the table.
     if (Err.code !== "23505") {
@@ -191,8 +189,8 @@ Router.post("/signup", instructorCodeLimit, async (req, res) => {
     return res.status(409).json({ error: `That ${field} is already used.` });
   }
 
-  await startSession(res, userId);
-  res.status(201).json({ user: { id: userId, username, email, role } });
+  // No session yet: people log in themselves after signing up.
+  res.status(201).json({ email });
 });
 
 const loginLimits = [

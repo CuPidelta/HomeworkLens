@@ -43,6 +43,7 @@ function App() {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash)
   // undefined until the server has said whether someone is logged in.
   const [user, setUser] = useState()
+  const [newEmail, setNewEmail] = useState('')
 
   useEffect(() => {
     api('/me')
@@ -55,7 +56,7 @@ function App() {
   }
 
   return (
-    <AuthContext value={{ user, setUser }}>
+    <AuthContext value={{ user, setUser, newEmail, setNewEmail }}>
       {choosePage(user, hash)}
     </AuthContext>
   )

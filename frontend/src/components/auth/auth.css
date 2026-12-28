@@ -140,6 +140,16 @@
   color: var(--red);
 }
 
+.auth-success {
+  margin-bottom: calc(20 * var(--u));
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--teal-soft);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--teal);
+}
+
 .auth-brand {
   /* The ring follows the panel's height, so it always reaches both edges. */
   --r: calc(100svh / 1051);
