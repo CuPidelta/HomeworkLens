@@ -1,6 +1,7 @@
 const Crypto = require("crypto");
 const { promisify } = require("util");
 const Express = require("express");
+const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
 const Db = require("./db");
 
 const Router = Express.Router();
@@ -145,7 +146,29 @@ Router.post("/signup", async (req, res) => {
   res.status(201).json({ user: { id: userId, username, email, role } });
 });
 
-Router.post("/login", async (req, res) => {
+// Counts wrong passwords only, and forgets them after 15 minutes.
+function limitWrongLogins(limit, keyGenerator) {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit,
+    keyGenerator,
+    skipSuccessfulRequests: true,
+    requestWasSuccessful: (req, res) => res.statusCode !== 401,
+    message: { error: "Too many wrong attempts. Try again in 15 minutes." }
+  });
+}
+
+const loginLimits = [
+  // Per address: high, because a whole class can share one.
+  limitWrongLogins(50, (req) => ipKeyGenerator(req.ip)),
+  // Per account and address, so a stranger can't lock someone else out.
+  limitWrongLogins(
+    10,
+    (req) => `${ipKeyGenerator(req.ip)} ${readText(req.body?.email).toLowerCase()}`
+  )
+];
+
+Router.post("/login", loginLimits, async (req, res) => {
   const { password } = req.body ?? {};
   const email = readText(req.body?.email).toLowerCase();
 

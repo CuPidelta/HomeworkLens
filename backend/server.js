@@ -1,3 +1,4 @@
+const Path = require("path");
 const Express = require("express");
 const Cors = require("cors");
 const Auth = require("./auth");
@@ -7,6 +8,9 @@ const Uploads = require("./uploads");
 
 const App = Express();
 
+// A tunnel on this computer passes on each visitor's real address.
+App.set("trust proxy", "loopback");
+
 // Middleware
 App.use(Cors());
 App.use(Express.json());
@@ -14,6 +18,9 @@ App.use(Express.json());
 App.use("/api", Auth.Router);
 App.use("/api", Rubric);
 App.use("/api", Uploads);
+
+// The website itself, after "npm run build" in frontend.
+App.use(Express.static(Path.join(__dirname, "../frontend/dist")));
 
 // Unexpected errors: log the details here, send only a short message out
 App.use((Err, req, res, next) => {
