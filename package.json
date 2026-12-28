@@ -1,0 +1,12 @@
+{
+  "name": "homeworklens",
+  "private": true,
+  "description": "Builds the website and starts the server when the app is online.",
+  "scripts": {
+    "build": "npm ci --include=dev --prefix frontend && npm run build --prefix frontend && npm ci --omit=dev --prefix backend",
+    "start": "node backend/server.js"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}

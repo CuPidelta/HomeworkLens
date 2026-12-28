@@ -1,26 +1,50 @@
 const Crypto = require("crypto");
+const Net = require("net");
 const { promisify } = require("util");
 const Express = require("express");
 const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
 const Db = require("./db");
 
 const Router = Express.Router();
-const scrypt = promisify(Crypto.scrypt);
+const runScrypt = promisify(Crypto.scrypt);
+
+// Railway sets this when the app runs there.
+const onRailway = Boolean(process.env.RAILWAY_ENVIRONMENT_NAME);
 
 const COOKIE = "session";
 const SESSION_DAYS = 7;
 const ROLES = ["instructor", "student"];
 const SCRYPT = { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 };
+const MAX_WAITING = 100;
+
+let waiting = 0;
+let lastInLine = Promise.resolve();
+
+// Each run needs 128 MB, so they take turns to fit in a small server.
+async function scrypt(password, salt) {
+  if (waiting >= MAX_WAITING) {
+    throw Object.assign(new Error("Too many logins at once"), { status: 503 });
+  }
+
+  waiting++;
+  const run = lastInLine.then(() => runScrypt(password, salt, 32, SCRYPT));
+  lastInLine = run.catch(() => {});
+  try {
+    return await run;
+  } finally {
+    waiting--;
+  }
+}
 
 async function hashPassword(password) {
   const salt = Crypto.randomBytes(16);
-  const key = await scrypt(password, salt, 32, SCRYPT);
+  const key = await scrypt(password, salt);
   return `${salt.toString("hex")}:${key.toString("hex")}`;
 }
 
 async function checkPassword(password, stored) {
   const [salt, key] = stored.split(":").map((part) => Buffer.from(part, "hex"));
-  const actual = await scrypt(password, salt, 32, SCRYPT);
+  const actual = await scrypt(password, salt);
   return Crypto.timingSafeEqual(actual, key);
 }
 
@@ -41,7 +65,8 @@ function readToken(req) {
 const cookieOptions = {
   httpOnly: true,
   sameSite: "lax",
-  secure: process.env.NODE_ENV === "production"
+  // Only over https, which this computer does not have but Railway does.
+  secure: onRailway || process.env.NODE_ENV === "production"
 };
 
 async function startSession(res, userId) {
@@ -121,6 +146,13 @@ function findSignupProblem(username, email, password, role) {
   return null;
 }
 
+// Tells visitors apart by address. On Railway every request comes from its own
+// proxy, which puts the real address in this header.
+function visitorKey(req) {
+  const real = onRailway ? req.get("x-real-ip") : undefined;
+  return ipKeyGenerator(Net.isIP(real ?? "") ? real : req.ip);
+}
+
 // Counts wrong tries only (those answered with 401), and forgets them after
 // 15 minutes.
 function limitWrongTries(limit, keyGenerator, options) {
@@ -156,7 +188,7 @@ if (!process.env.INSTRUCTOR_CODE?.trim()) {
 // Students need no code, so someone else's wrong tries don't block them.
 const instructorCodeLimit = limitWrongTries(
   20,
-  (req) => ipKeyGenerator(req.ip),
+  visitorKey,
   { skip: (req) => req.body?.role !== "instructor" }
 );
 
@@ -195,11 +227,11 @@ Router.post("/signup", instructorCodeLimit, async (req, res) => {
 
 const loginLimits = [
   // Per address: high, because a whole class can share one.
-  limitWrongTries(50, (req) => ipKeyGenerator(req.ip)),
+  limitWrongTries(50, visitorKey),
   // Per account and address, so a stranger can't lock someone else out.
   limitWrongTries(
     10,
-    (req) => `${ipKeyGenerator(req.ip)} ${readText(req.body?.email).toLowerCase()}`
+    (req) => `${visitorKey(req)} ${readText(req.body?.email).toLowerCase()}`
   )
 ];
 

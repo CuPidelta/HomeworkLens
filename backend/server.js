@@ -35,6 +35,11 @@ App.use((Err, req, res, next) => {
   if (Err.status >= 400 && Err.status < 500) {
     return res.status(Err.status).json({ error: "Invalid request." });
   }
+  if (Err.status === 503) {
+    return res
+      .status(503)
+      .json({ error: "The server is busy. Try again in a minute." });
+  }
   // The database refuses text with a zero byte in it.
   if (Err.code === "22021") {
     return res.status(400).json({ error: "Invalid request." });
