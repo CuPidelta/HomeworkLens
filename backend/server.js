@@ -2,6 +2,7 @@ const Express = require("express");
 const Cors = require("cors");
 const Db = require("./mysql_db");
 const Auth = require("./auth");
+const Rubric = require("./rubric");
 
 
 const App = Express();
@@ -10,7 +11,8 @@ const App = Express();
 App.use(Cors());
 App.use(Express.json());
 
-App.use("/api", Auth);
+App.use("/api", Auth.Router);
+App.use("/api", Rubric);
 
 // Test route
 // App.get("/", (req, res) => {

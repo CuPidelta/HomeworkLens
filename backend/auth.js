@@ -56,6 +56,30 @@ async function startSession(res, userId) {
   });
 }
 
+async function findUser(req) {
+  const token = readToken(req);
+  if (!token) {
+    return null;
+  }
+
+  const [rows] = await Db.query(
+    `SELECT users.id, users.username, users.email
+     FROM sessions JOIN users ON users.id = sessions.user_id
+     WHERE sessions.token_hash = ? AND sessions.expires_at > NOW()`,
+    [hashToken(token)]
+  );
+  return rows[0] ?? null;
+}
+
+// Put this before any route that needs a login; it sets req.user.
+async function requireUser(req, res, next) {
+  req.user = await findUser(req);
+  if (!req.user) {
+    return res.status(401).json({ error: "Please log in again." });
+  }
+  next();
+}
+
 function readText(value) {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -146,18 +170,7 @@ Router.post("/logout", async (req, res) => {
 
 // Who is logged in? Sends { user: null } when nobody is.
 Router.get("/me", async (req, res) => {
-  const token = readToken(req);
-  if (!token) {
-    return res.json({ user: null });
-  }
-
-  const [rows] = await Db.query(
-    `SELECT users.id, users.username, users.email
-     FROM sessions JOIN users ON users.id = sessions.user_id
-     WHERE sessions.token_hash = ? AND sessions.expires_at > NOW()`,
-    [hashToken(token)]
-  );
-  res.json({ user: rows[0] ?? null });
+  res.json({ user: await findUser(req) });
 });
 
-module.exports = Router;
+module.exports = { Router, requireUser };

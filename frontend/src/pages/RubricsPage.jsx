@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { api } from '../api.js'
 import AppLayout from '../components/layout/AppLayout.jsx'
 import './RubricsPage.css'
 
-// Sample rubric from the design, until the backend can provide one.
+// Sample rubric from the design, shown until the user saves their own.
 const sampleRubric = [
   {
     id: 1,
@@ -36,11 +37,31 @@ const sampleRubric = [
   },
 ]
 
+function toRows(criteria) {
+  return criteria.map((row, index) => ({
+    ...row,
+    id: index + 1,
+    score: String(row.score),
+  }))
+}
+
 function RubricsPage() {
-  const [saved, setSaved] = useState(sampleRubric)
-  const [rows, setRows] = useState(sampleRubric)
+  // null until the rubric has loaded, so a failed load can't be saved over.
+  const [saved, setSaved] = useState(null)
+  const [rows, setRows] = useState([])
   const [editing, setEditing] = useState(false)
+  const [sending, setSending] = useState(false)
   const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    api('/rubric')
+      .then(({ criteria }) => {
+        const loaded = criteria.length > 0 ? toRows(criteria) : sampleRubric
+        setSaved(loaded)
+        setRows(loaded)
+      })
+      .catch((error) => setMessage(error.message))
+  }, [])
 
   const total = rows.reduce((sum, row) => sum + Number(row.score), 0)
 
@@ -75,13 +96,30 @@ function RubricsPage() {
     setMessage('')
   }
 
-  function handleSave(event) {
+  async function handleSave(event) {
     event.preventDefault()
-    // TODO: send the rubric to the backend once it has a rubrics route.
-    setSaved(rows)
-    setEditing(false)
-    setMessage(
-      'Kept until you leave this page. Saving to the server is not connected yet.',
+    setMessage('')
+    setSending(true)
+    try {
+      const { criteria } = await api('/rubric', { criteria: rows })
+      setSaved(toRows(criteria))
+      setRows(toRows(criteria))
+      setEditing(false)
+      setMessage('Rubric saved.')
+    } catch (error) {
+      setMessage(error.message)
+    }
+    setSending(false)
+  }
+
+  if (!saved) {
+    return (
+      <AppLayout active="#rubrics">
+        <section className="rubric-card">
+          <h1>Rubrics Editor</h1>
+          <p role="status">{message || 'Loading…'}</p>
+        </section>
+      </AppLayout>
     )
   }
 
@@ -99,7 +137,7 @@ function RubricsPage() {
           <ol className={editing ? 'rubric-list is-editing' : 'rubric-list'}>
             {rows.map((row, index) => {
               const fieldProps = {
-                readOnly: !editing,
+                readOnly: !editing || sending,
                 required: true,
                 onChange: (event) => updateRow(row.id, event),
               }
@@ -111,6 +149,7 @@ function RubricsPage() {
                     {...fieldProps}
                     className="rubric-criterion"
                     name="criterion"
+                    maxLength={100}
                     aria-label={`Criterion ${index + 1}`}
                     value={row.criterion}
                     autoFocus={row.criterion === ''}
@@ -119,6 +158,7 @@ function RubricsPage() {
                     {...fieldProps}
                     className="rubric-description"
                     name="description"
+                    maxLength={500}
                     aria-label={`Description ${index + 1}`}
                     value={row.description}
                   />
@@ -127,6 +167,7 @@ function RubricsPage() {
                     className="rubric-score"
                     type="number"
                     min="0"
+                    max="1000"
                     name="score"
                     aria-label={`Score ${index + 1}`}
                     value={row.score}
@@ -137,12 +178,18 @@ function RubricsPage() {
           </ol>
           <p className="rubric-total">Total : {total} pts</p>
           <div className="rubric-tools">
-            <button type="button" className="rubric-add" onClick={addCriterion}>
+            <button
+              type="button"
+              className="rubric-add"
+              disabled={sending}
+              onClick={addCriterion}
+            >
               + Add Criterion
             </button>
             <button
               type="button"
               className="rubric-edit"
+              disabled={sending}
               aria-pressed={editing}
               onClick={startEditing}
             >
@@ -152,10 +199,15 @@ function RubricsPage() {
         </section>
         <div className="rubric-actions">
           <p role="status">{message}</p>
-          <button type="button" className="rubric-cancel" onClick={handleCancel}>
+          <button
+            type="button"
+            className="rubric-cancel"
+            disabled={sending}
+            onClick={handleCancel}
+          >
             Cancel
           </button>
-          <button type="submit" className="rubric-save">
+          <button type="submit" className="rubric-save" disabled={sending}>
             Save
           </button>
         </div>
