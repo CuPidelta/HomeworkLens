@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import ComingSoonPage from './pages/ComingSoonPage.jsx'
+import EvaluationPage from './pages/EvaluationPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import ResultsPage from './pages/ResultsPage.jsx'
 import RubricsPage from './pages/RubricsPage.jsx'
@@ -24,7 +24,7 @@ function App() {
     case '#results':
       return <ResultsPage />
     case '#evaluation':
-      return <ComingSoonPage active={hash} />
+      return <EvaluationPage />
     default:
       return <LoginPage />
   }
