@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
+import ComingSoonPage from './pages/ComingSoonPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import RubricsPage from './pages/RubricsPage.jsx'
 import SignupPage from './pages/SignupPage.jsx'
 
 function subscribe(onChange) {
@@ -10,7 +12,18 @@ function subscribe(onChange) {
 function App() {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash)
 
-  return hash === '#signup' ? <SignupPage /> : <LoginPage />
+  switch (hash) {
+    case '#signup':
+      return <SignupPage />
+    case '#rubrics':
+      return <RubricsPage />
+    case '#uploads':
+    case '#results':
+    case '#evaluation':
+      return <ComingSoonPage active={hash} />
+    default:
+      return <LoginPage />
+  }
 }
 
 export default App

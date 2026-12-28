@@ -5,6 +5,10 @@
   --surface: #d9d9d9;
   --placeholder: #d1d1d6;
   --link: #08f;
+  --text: #1a1a1a;
+  --muted: #8e8e93;
+  --action-green: #34c759;
+  --action-red: #ff383c;
 
   font-family: 'Poppins', system-ui, 'Segoe UI', sans-serif;
   color-scheme: light;

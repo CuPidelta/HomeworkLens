@@ -1,0 +1,211 @@
+.rubric-card {
+  padding: calc(45 * var(--u)) calc(57 * var(--u)) calc(48 * var(--u))
+    calc(36 * var(--u));
+  border-radius: calc(35 * var(--u));
+  background: var(--surface);
+
+  h1 {
+    margin: 0 0 calc(19 * var(--u)) calc(11 * var(--u));
+    font-size: calc(32 * var(--u));
+    font-weight: 600;
+  }
+}
+
+.rubric-row {
+  display: grid;
+  grid-template-columns: 75fr 308fr 716fr 129fr;
+  align-items: center;
+  column-gap: calc(8 * var(--u));
+  font-size: calc(32 * var(--u));
+  text-align: center;
+
+  input {
+    width: 100%;
+    min-width: 0;
+    height: calc(50 * var(--u));
+    padding: 0 calc(16 * var(--u));
+    border: 0;
+    border-radius: calc(38 * var(--u));
+    background: #fff;
+    font-size: calc(24 * var(--u));
+    color: inherit;
+    text-align: center;
+
+    &:focus-visible {
+      outline: 3px solid var(--green-dark);
+    }
+  }
+
+  .rubric-criterion {
+    font-size: calc(20 * var(--u));
+  }
+
+  .rubric-score {
+    justify-self: end;
+    width: calc(122 * var(--u));
+  }
+
+  input.rubric-score {
+    font-size: calc(32 * var(--u));
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button {
+      appearance: none;
+    }
+  }
+}
+
+.rubric-list {
+  display: grid;
+  gap: calc(25 * var(--u));
+  margin: calc(15 * var(--u)) 0 0;
+  padding: 0;
+  list-style: none;
+
+  &.is-editing input {
+    box-shadow: inset 0 0 0 2px var(--action-green);
+  }
+}
+
+.rubric-total {
+  margin: calc(39 * var(--u)) 0 calc(10 * var(--u));
+  font-size: calc(24 * var(--u));
+  text-align: right;
+}
+
+.rubric-tools,
+.rubric-actions {
+  display: flex;
+  align-items: center;
+
+  button {
+    height: calc(61 * var(--u));
+    border: 0;
+    border-radius: calc(18 * var(--u));
+    font-size: calc(24 * var(--u));
+    color: var(--text);
+    cursor: pointer;
+
+    &:hover {
+      filter: brightness(0.93);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--green-dark);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.rubric-tools {
+  gap: calc(30 * var(--u));
+  margin-left: calc(13 * var(--u));
+
+  button {
+    border: calc(5 * var(--u)) solid #000;
+    background: #fff;
+  }
+
+  .rubric-add {
+    width: calc(208 * var(--u));
+    padding: 0;
+    border-color: var(--action-green);
+    color: var(--action-green);
+    white-space: nowrap;
+  }
+
+  .rubric-edit {
+    width: calc(112 * var(--u));
+  }
+}
+
+.rubric-actions {
+  gap: calc(17 * var(--u));
+  margin: calc(15 * var(--u)) calc(17 * var(--u)) 0;
+
+  p {
+    flex: 1;
+    font-size: max(14px, 20 * var(--u));
+  }
+
+  .rubric-cancel {
+    width: calc(145 * var(--u));
+    background: var(--action-red);
+  }
+
+  .rubric-save {
+    width: calc(195 * var(--u));
+    background: var(--action-green);
+  }
+}
+
+@media (max-width: 800px) {
+  .rubric-card {
+    padding: 20px 16px;
+
+    h1 {
+      margin-left: 0;
+    }
+  }
+
+  .rubric-head {
+    display: none;
+  }
+
+  .rubric-row {
+    grid-template-columns: 24px 1fr 64px;
+    gap: 6px 8px;
+
+    input,
+    .rubric-criterion,
+    input.rubric-score {
+      height: 40px;
+      padding: 0 10px;
+      font-size: 16px;
+    }
+
+    .rubric-criterion {
+      padding: 0 6px;
+      font-size: min(3.5vw, 16px);
+    }
+
+    .rubric-score {
+      width: 100%;
+      grid-area: 1 / 3;
+    }
+
+    .rubric-description {
+      grid-area: 2 / 1 / auto / -1;
+      font-size: min(3.5vw, 16px);
+    }
+  }
+
+  .rubric-tools {
+    margin-left: 0;
+  }
+
+  .rubric-total,
+  .rubric-tools button,
+  .rubric-actions button {
+    font-size: 16px;
+  }
+
+  .rubric-tools .rubric-add {
+    width: 150px;
+  }
+
+  .rubric-tools button,
+  .rubric-actions button {
+    height: 44px;
+  }
+
+  .rubric-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-inline: 0;
+
+    p {
+      flex-basis: 100%;
+    }
+  }
+}

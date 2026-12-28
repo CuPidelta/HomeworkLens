@@ -1,0 +1,105 @@
+/* --u is one Figma pixel: the 1440px wide frame scales down to fit the window. */
+.app {
+  --u: clamp(0.6px, 100vw / 1440, 1px);
+
+  min-height: 100svh;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  height: calc(106 * var(--u));
+  background: var(--surface);
+}
+
+.app-logo {
+  flex: none;
+  width: calc(374 * var(--u));
+  padding-left: calc(33 * var(--u));
+  font-size: calc(40 * var(--u));
+  color: var(--green);
+}
+
+.app-nav {
+  display: flex;
+
+  a {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: calc(236 * var(--u));
+    height: calc(96 * var(--u));
+    border-radius: calc(56 * var(--u));
+    font-size: calc(32 * var(--u));
+    color: var(--muted);
+    text-decoration: none;
+
+    /* The tabs overlap slightly in the design. */
+    & + a {
+      margin-left: calc(-31 * var(--u));
+    }
+
+    &:last-child {
+      margin-left: calc(-10 * var(--u));
+    }
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--green-dark);
+      outline-offset: -3px;
+    }
+
+    &[aria-current='page'] {
+      background: #fff;
+      color: var(--text);
+    }
+  }
+}
+
+.app-main {
+  width: calc(1345 * var(--u));
+  margin: 0 auto;
+  padding: calc(58 * var(--u)) 0 calc(65 * var(--u));
+}
+
+@media (max-width: 800px) {
+  .app {
+    --u: 0.6px;
+  }
+
+  .app-header {
+    flex-direction: column;
+    height: auto;
+    padding: 12px 0;
+  }
+
+  .app-logo {
+    width: auto;
+    padding: 0;
+  }
+
+  .app-nav {
+    width: 100%;
+
+    a,
+    a + a,
+    a:last-child {
+      flex: 1;
+      width: auto;
+      height: 40px;
+      margin: 0;
+      font-size: 15px;
+    }
+  }
+
+  .app-main {
+    width: auto;
+    padding: 16px;
+  }
+}
