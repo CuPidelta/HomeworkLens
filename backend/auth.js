@@ -222,4 +222,4 @@ Router.get("/me", async (req, res) => {
   res.json({ user: await findUser(req) });
 });
 
-module.exports = { Router, requireInstructor, requireStudent };
+module.exports = { Router, requireUser, requireInstructor, requireStudent };

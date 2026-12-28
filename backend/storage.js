@@ -15,6 +15,14 @@ async function saveFile(name, data, contentType) {
   }
 }
 
+async function readFile(name) {
+  const { data, error } = await bucket.download(name);
+  if (error) {
+    throw new Error("File storage failed", { cause: error });
+  }
+  return Buffer.from(await data.arrayBuffer());
+}
+
 // Also succeeds when the file is already gone.
 async function deleteFile(name) {
   const { error } = await bucket.remove([name]);
@@ -23,4 +31,4 @@ async function deleteFile(name) {
   }
 }
 
-module.exports = { saveFile, deleteFile };
+module.exports = { saveFile, readFile, deleteFile };

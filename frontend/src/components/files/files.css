@@ -21,6 +21,11 @@
   }
 }
 
+.file-link {
+  color: var(--teal);
+  text-underline-offset: 3px;
+}
+
 .status {
   padding: 0 10px;
   border-radius: 8px;

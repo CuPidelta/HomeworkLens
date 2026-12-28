@@ -1,12 +1,12 @@
 const Express = require("express");
 const Db = require("./db");
-const { requireInstructor } = require("./auth");
-const { receiveFile, storeFile } = require("./files");
-const { deleteFile } = require("./storage");
+const { requireUser, requireInstructor } = require("./auth");
+const { contentTypes, receiveFile, storeFile } = require("./files");
+const { readFile, deleteFile } = require("./storage");
 
 const Router = Express.Router();
 
-// An instructor's own uploads, and what students submitted to their classes.
+// Someone's own uploads and, for instructors, what their classes submitted.
 const VISIBLE_UPLOADS = `
   uploads
     LEFT JOIN assignments ON assignments.id = uploads.assignment_id
@@ -60,8 +60,39 @@ Router.post(
   }
 );
 
+function readId(value) {
+  return /^\d{1,9}$/.test(value) ? Number(value) : 0;
+}
+
+// Opens the file in the browser. Students can only open their own.
+Router.get("/uploads/:id/file", requireUser, async (req, res) => {
+  const { rows } = await Db.query(
+    `SELECT file_name, file_type, stored_name
+     FROM ${VISIBLE_UPLOADS} AND uploads.id = $2`,
+    [req.user.id, readId(req.params.id)]
+  );
+  if (rows.length === 0) {
+    return res.status(404).json({ error: "That file no longer exists." });
+  }
+
+  const { file_name, file_type, stored_name } = rows[0];
+  const data = await readFile(stored_name);
+  const name = encodeURIComponent(file_name).replace(
+    /['()*]/g,
+    (letter) => `%${letter.charCodeAt(0).toString(16)}`
+  );
+  res.set({
+    "Content-Type": contentTypes[file_type],
+    "Content-Disposition": `inline; filename*=UTF-8''${name}`,
+    // The browser must not guess another type, or keep a copy.
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "private, no-store"
+  });
+  res.send(data);
+});
+
 Router.delete("/uploads/:id", requireInstructor, async (req, res) => {
-  const id = /^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
+  const id = readId(req.params.id);
   const { rows } = await Db.query(
     `SELECT stored_name FROM ${VISIBLE_UPLOADS} AND uploads.id = $2`,
     [req.user.id, id]

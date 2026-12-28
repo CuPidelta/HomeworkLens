@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, maxFileSize, uploadFile } from '../api.js'
 import FileButton from '../components/files/FileButton.jsx'
+import FileLink from '../components/files/FileLink.jsx'
 import StatusBadge from '../components/files/StatusBadge.jsx'
 import AppLayout from '../components/layout/AppLayout.jsx'
 import PageHeader from '../components/layout/PageHeader.jsx'
@@ -43,7 +44,13 @@ function AssignmentRow({ assignment }) {
     <li>
       <div className="class-row-text">
         <strong>{assignment.title}</strong>
-        <small>{submission.fileName ?? 'PDF, JPG or PNG, up to 20 MB'}</small>
+        <small>
+          {submission.fileName ? (
+            <FileLink id={submission.uploadId} name={submission.fileName} />
+          ) : (
+            'PDF, JPG or PNG, up to 20 MB'
+          )}
+        </small>
         <small className="class-row-problem" role="status">
           {message}
         </small>

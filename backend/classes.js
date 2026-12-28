@@ -168,7 +168,8 @@ Router.get("/joined-classes", requireStudent, async (req, res) => {
     `SELECT classes.id, classes.name, users.username AS instructor,
        (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT(
                  'id', assignments.id, 'title', assignments.title,
-                 'fileName', uploads.file_name, 'status', uploads.status)
+                 'uploadId', uploads.id, 'fileName', uploads.file_name,
+                 'status', uploads.status)
                  ORDER BY assignments.id), '[]')
         FROM assignments LEFT JOIN uploads
           ON uploads.assignment_id = assignments.id AND uploads.user_id = $1
@@ -275,16 +276,17 @@ async function saveSubmission(assignmentId, userId, file, storedName) {
       };
     }
 
-    await connection.query(
+    const saved = await connection.query(
       `INSERT INTO uploads (user_id, assignment_id, file_name, file_type, stored_name)
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (assignment_id, user_id) DO UPDATE
        SET file_name = EXCLUDED.file_name, file_type = EXCLUDED.file_type,
-           stored_name = EXCLUDED.stored_name, created_at = NOW()`,
+           stored_name = EXCLUDED.stored_name, created_at = NOW()
+       RETURNING id`,
       [userId, assignmentId, file.name, file.type, storedName]
     );
     await connection.query("COMMIT");
-    return { replaced: old.rows[0]?.stored_name };
+    return { uploadId: saved.rows[0].id, replaced: old.rows[0]?.stored_name };
   } catch (Err) {
     await connection.query("ROLLBACK");
     throw Err;
@@ -323,9 +325,13 @@ Router.post(
       // The new file is already saved, so a leftover old one is only logged.
       await deleteFile(result.replaced).catch((Err) => console.error(Err));
     }
-    res
-      .status(201)
-      .json({ submission: { fileName: req.file.name, status: "ready" } });
+    res.status(201).json({
+      submission: {
+        uploadId: result.uploadId,
+        fileName: req.file.name,
+        status: "ready"
+      }
+    });
   }
 );
 

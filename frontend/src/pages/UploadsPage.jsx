@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, maxFileSize, remove, uploadFile } from '../api.js'
 import FileButton from '../components/files/FileButton.jsx'
+import FileLink from '../components/files/FileLink.jsx'
 import StatusBadge from '../components/files/StatusBadge.jsx'
 import AppLayout from '../components/layout/AppLayout.jsx'
 import PageHeader from '../components/layout/PageHeader.jsx'
@@ -10,7 +11,7 @@ const acceptedTypes = ['PDF', 'JPG', 'JPEG', 'PNG']
 
 let lastLocalId = 0
 
-// A row for a file that is not on the server yet.
+// A row for a file that is not on the server yet, so it has no number as its id.
 function describeFile(file) {
   const dot = file.name.lastIndexOf('.')
   const type = dot > 0 ? file.name.slice(dot + 1).toUpperCase() : null
@@ -258,7 +259,11 @@ function UploadsPage() {
                 <tr key={row.id}>
                   <td className="file-student">{row.student ?? '—'}</td>
                   <td className="file-name">
-                    {row.name}
+                    {typeof row.id === 'number' ? (
+                      <FileLink id={row.id} name={row.name} />
+                    ) : (
+                      row.name
+                    )}
                     {row.assignment && <small>{row.assignment}</small>}
                   </td>
                   <td>{row.type ?? '—'}</td>

@@ -60,4 +60,4 @@ async function storeFile({ type, data }) {
   return storedName;
 }
 
-module.exports = { receiveFile, storeFile };
+module.exports = { contentTypes, receiveFile, storeFile };
