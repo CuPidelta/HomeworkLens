@@ -19,13 +19,13 @@ async function request(path, options) {
 }
 
 // Calls the backend and returns its JSON, or throws an Error worth showing.
-export function api(path, body) {
+export function api(path, body, method = 'POST') {
   if (!body) {
     return request(path)
   }
 
   return request(path, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })

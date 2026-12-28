@@ -3,8 +3,11 @@ import { api } from '../api.js'
 import AppLayout from '../components/layout/AppLayout.jsx'
 import './RubricsPage.css'
 
+const minCriteria = 5
+
 // Sample rubric from the design, shown until the user saves their own.
-const sampleRubric = [
+const sampleTitle = 'Essay rubric (sample)'
+const sampleRows = [
   {
     id: 1,
     criterion: 'Thesis and focus',
@@ -37,6 +40,8 @@ const sampleRubric = [
   },
 ]
 
+const blankRow = { criterion: '', description: '', score: '' }
+
 function toRows(criteria) {
   return criteria.map((row, index) => ({
     ...row,
@@ -46,19 +51,27 @@ function toRows(criteria) {
 }
 
 function RubricsPage() {
-  // null until the rubric has loaded, so a failed load can't be saved over.
-  const [saved, setSaved] = useState(null)
-  const [rows, setRows] = useState([])
+  // null until the rubrics have loaded, so a failed load can't be saved over.
+  const [rubrics, setRubrics] = useState(null)
+  // null while the rubric on screen has not been saved yet.
+  const [selectedId, setSelectedId] = useState(null)
+  const [title, setTitle] = useState(sampleTitle)
+  const [rows, setRows] = useState(sampleRows)
   const [editing, setEditing] = useState(false)
   const [sending, setSending] = useState(false)
   const [message, setMessage] = useState('')
 
+  function showRubric(rubric) {
+    setSelectedId(rubric?.id ?? null)
+    setTitle(rubric?.title ?? sampleTitle)
+    setRows(rubric ? toRows(rubric.criteria) : sampleRows)
+  }
+
   useEffect(() => {
-    api('/rubric')
-      .then(({ criteria }) => {
-        const loaded = criteria.length > 0 ? toRows(criteria) : sampleRubric
-        setSaved(loaded)
-        setRows(loaded)
+    api('/rubrics')
+      .then((data) => {
+        setRubrics(data.rubrics)
+        showRubric(data.rubrics[0])
       })
       .catch((error) => setMessage(error.message))
   }, [])
@@ -77,15 +90,32 @@ function RubricsPage() {
     setMessage('')
   }
 
+  function startNewRubric() {
+    startEditing()
+    setSelectedId(null)
+    setTitle('')
+    setRows(
+      Array.from({ length: minCriteria }, (_, index) => ({
+        ...blankRow,
+        id: index + 1,
+      })),
+    )
+  }
+
+  function chooseRubric(event) {
+    const id = Number(event.target.value)
+    showRubric(rubrics.find((rubric) => rubric.id === id))
+    setMessage('')
+  }
+
   function addCriterion() {
     startEditing()
     setRows((current) => [
       ...current,
       {
+        ...blankRow,
         id: Math.max(0, ...current.map((row) => row.id)) + 1,
-        criterion: '',
-        description: '',
-        score: '',
+        added: true,
       },
     ])
   }
@@ -95,7 +125,8 @@ function RubricsPage() {
   }
 
   function handleCancel() {
-    setRows(saved)
+    // A new rubric has no saved copy, so go back to the first one.
+    showRubric(rubrics.find((rubric) => rubric.id === selectedId) ?? rubrics[0])
     setEditing(false)
     setMessage('')
   }
@@ -105,9 +136,16 @@ function RubricsPage() {
     setMessage('')
     setSending(true)
     try {
-      const { criteria } = await api('/rubric', { criteria: rows })
-      setSaved(toRows(criteria))
-      setRows(toRows(criteria))
+      const body = { title, criteria: rows }
+      const { rubric } = selectedId
+        ? await api(`/rubrics/${selectedId}`, body, 'PUT')
+        : await api('/rubrics', body)
+      setRubrics((current) =>
+        selectedId
+          ? current.map((old) => (old.id === rubric.id ? rubric : old))
+          : [...current, rubric],
+      )
+      showRubric(rubric)
       setEditing(false)
       setMessage('Rubric saved.')
     } catch (error) {
@@ -116,7 +154,7 @@ function RubricsPage() {
     setSending(false)
   }
 
-  if (!saved) {
+  if (!rubrics) {
     return (
       <AppLayout active="#rubrics">
         <section className="rubric-card">
@@ -132,6 +170,43 @@ function RubricsPage() {
       <form onSubmit={handleSave}>
         <section className="rubric-card">
           <h1>Rubrics Editor</h1>
+          <div className="rubric-title">
+            {editing ? (
+              <label>
+                Title
+                <input
+                  name="title"
+                  required
+                  maxLength={100}
+                  readOnly={sending}
+                  value={title}
+                  autoFocus={title === ''}
+                  onChange={(event) => setTitle(event.target.value)}
+                />
+              </label>
+            ) : (
+              <label>
+                Rubric
+                <select
+                  value={selectedId ?? ''}
+                  disabled={sending}
+                  onChange={chooseRubric}
+                >
+                  {selectedId === null && <option value="">{title}</option>}
+                  {rubrics.map((rubric) => (
+                    <option key={rubric.id} value={rubric.id}>
+                      {rubric.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {!editing && (
+              <button type="button" disabled={sending} onClick={startNewRubric}>
+                + New Rubric
+              </button>
+            )}
+          </div>
           <div className="rubric-row rubric-head" aria-hidden="true">
             <span>No.</span>
             <span>Criterion</span>
@@ -156,7 +231,7 @@ function RubricsPage() {
                     maxLength={100}
                     aria-label={`Criterion ${index + 1}`}
                     value={row.criterion}
-                    autoFocus={row.criterion === ''}
+                    autoFocus={row.added}
                   />
                   <input
                     {...fieldProps}
@@ -176,7 +251,7 @@ function RubricsPage() {
                     aria-label={`Score ${index + 1}`}
                     value={row.score}
                   />
-                  {editing && rows.length > 1 && (
+                  {editing && rows.length > minCriteria && (
                     <button
                       type="button"
                       className="delete-button"
@@ -211,6 +286,9 @@ function RubricsPage() {
             >
               Edit
             </button>
+            {editing && rows.length <= minCriteria && (
+              <p>A rubric needs at least {minCriteria} criteria.</p>
+            )}
           </div>
         </section>
         <div className="rubric-actions">

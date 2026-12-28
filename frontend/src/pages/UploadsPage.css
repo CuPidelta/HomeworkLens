@@ -110,6 +110,7 @@
     font: inherit;
     font-size: max(14px, 20 * var(--u));
     font-weight: 500;
+    text-overflow: ellipsis;
     color: inherit;
   }
 

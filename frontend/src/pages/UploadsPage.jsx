@@ -38,6 +38,8 @@ function UploadsPage() {
   // null until the list has loaded.
   const [uploads, setUploads] = useState(null)
   const [loadFailed, setLoadFailed] = useState(false)
+  // null until the user's rubrics have loaded.
+  const [rubrics, setRubrics] = useState(null)
   const [dragging, setDragging] = useState(false)
   const [mode, setMode] = useState('multimodal')
   const [message, setMessage] = useState('')
@@ -52,6 +54,9 @@ function UploadsPage() {
           setMessage(error.message)
         }
       })
+    api('/rubrics')
+      .then((data) => !ignore && setRubrics(data.rubrics))
+      .catch((error) => !ignore && setMessage(error.message))
     return () => {
       ignore = true
     }
@@ -154,7 +159,17 @@ function UploadsPage() {
       return
     }
 
-    // TODO: start the analysis once the backend has a route for it.
+    if (!rubrics) {
+      setMessage('Your rubrics could not be loaded. Refresh the page to retry.')
+      return
+    }
+    if (rubrics.length === 0) {
+      setMessage('Save a rubric on the Rubrics page first.')
+      return
+    }
+
+    // TODO: start the analysis once the backend has a route for it. The chosen
+    // rubric's id is in the form's "rubric" field.
     setMessage('Analysis is not connected to the server yet.')
   }
 
@@ -194,8 +209,15 @@ function UploadsPage() {
           <form className="analysis" onSubmit={handleSubmit}>
             <label className="analysis-rubric">
               Rubric
-              <select name="rubric">
-                <option>Essay rubric (sample)</option>
+              <select name="rubric" disabled={!rubrics?.length}>
+                {!rubrics?.length && (
+                  <option>{rubrics ? 'No saved rubrics yet' : '—'}</option>
+                )}
+                {rubrics?.map((rubric) => (
+                  <option key={rubric.id} value={rubric.id}>
+                    {rubric.title}
+                  </option>
+                ))}
               </select>
             </label>
             <fieldset>
