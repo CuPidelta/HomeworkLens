@@ -8,4 +8,8 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react()],
+  server: {
+    // Sends /api requests to the backend, so login cookies just work.
+    proxy: { '/api': 'http://localhost:3000' },
+  },
 })

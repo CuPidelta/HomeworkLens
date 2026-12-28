@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { api } from './api.js'
+import { AuthContext } from './AuthContext.js'
 import EvaluationPage from './pages/EvaluationPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import ResultsPage from './pages/ResultsPage.jsx'
@@ -11,14 +13,12 @@ function subscribe(onChange) {
   return () => window.removeEventListener('hashchange', onChange)
 }
 
-function App() {
-  const hash = useSyncExternalStore(subscribe, () => window.location.hash)
+function choosePage(user, hash) {
+  if (!user) {
+    return hash === '#signup' ? <SignupPage /> : <LoginPage />
+  }
 
   switch (hash) {
-    case '#signup':
-      return <SignupPage />
-    case '#rubrics':
-      return <RubricsPage />
     case '#uploads':
       return <UploadsPage />
     case '#results':
@@ -26,8 +26,30 @@ function App() {
     case '#evaluation':
       return <EvaluationPage />
     default:
-      return <LoginPage />
+      return <RubricsPage />
   }
+}
+
+function App() {
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash)
+  // undefined until the server has said whether someone is logged in.
+  const [user, setUser] = useState()
+
+  useEffect(() => {
+    api('/me')
+      .then((data) => setUser(data.user))
+      .catch(() => setUser(null))
+  }, [])
+
+  if (user === undefined) {
+    return null
+  }
+
+  return (
+    <AuthContext value={{ user, setUser }}>
+      {choosePage(user, hash)}
+    </AuthContext>
+  )
 }
 
 export default App

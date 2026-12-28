@@ -93,6 +93,11 @@
   &:hover {
     filter: brightness(1.15);
   }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
 }
 
 .auth-toggle:focus-visible,

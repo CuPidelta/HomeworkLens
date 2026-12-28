@@ -1,6 +1,7 @@
 const Express = require("express");
 const Cors = require("cors");
 const Db = require("./mysql_db");
+const Auth = require("./auth");
 
 
 const App = Express();
@@ -8,6 +9,8 @@ const App = Express();
 // Middleware
 App.use(Cors());
 App.use(Express.json());
+
+App.use("/api", Auth);
 
 // Test route
 // App.get("/", (req, res) => {
@@ -85,6 +88,19 @@ App.delete("/students/:id", (req, res) => {
       }
     }
   );    
+});
+
+
+// Unexpected errors: log the details here, send only a short message out
+App.use((Err, req, res, next) => {
+  if (res.headersSent) {
+    return next(Err);
+  }
+  if (Err.status >= 400 && Err.status < 500) {
+    return res.status(Err.status).json({ error: "Invalid request." });
+  }
+  console.error(Err);
+  res.status(500).json({ error: "Something went wrong on the server." });
 });
 
 

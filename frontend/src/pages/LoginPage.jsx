@@ -1,17 +1,33 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { api } from '../api.js'
 import emailIcon from '../assets/auth/email.png'
+import { AuthContext } from '../AuthContext.js'
 import AuthBrand from '../components/auth/AuthBrand.jsx'
 import AuthField from '../components/auth/AuthField.jsx'
 import PasswordField from '../components/auth/PasswordField.jsx'
 import '../components/auth/auth.css'
 
 function LoginPage() {
+  const { setUser } = useContext(AuthContext)
   const [message, setMessage] = useState('')
+  const [sending, setSending] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    // TODO: send the form to the backend once it has a login route.
-    setMessage('Login is not connected to the server yet.')
+    const form = new FormData(event.currentTarget)
+
+    setMessage('')
+    setSending(true)
+    try {
+      const data = await api('/login', {
+        email: form.get('email'),
+        password: form.get('password'),
+      })
+      setUser(data.user)
+    } catch (error) {
+      setMessage(error.message)
+      setSending(false)
+    }
   }
 
   return (
@@ -31,7 +47,7 @@ function LoginPage() {
             name="password"
             autoComplete="current-password"
           />
-          <button type="submit" className="auth-submit">
+          <button type="submit" className="auth-submit" disabled={sending}>
             Login
           </button>
         </form>

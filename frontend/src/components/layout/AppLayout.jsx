@@ -1,3 +1,6 @@
+import { useContext, useState } from 'react'
+import { api } from '../../api.js'
+import { AuthContext } from '../../AuthContext.js'
 import './AppLayout.css'
 
 const tabs = [
@@ -8,6 +11,19 @@ const tabs = [
 ]
 
 function AppLayout({ active, children }) {
+  const { user, setUser } = useContext(AuthContext)
+  const [logoutFailed, setLogoutFailed] = useState(false)
+
+  async function handleLogout() {
+    try {
+      await api('/logout', {})
+      window.location.hash = '#login'
+      setUser(null)
+    } catch {
+      setLogoutFailed(true)
+    }
+  }
+
   return (
     <div className="app">
       <header className="app-header">
@@ -23,6 +39,14 @@ function AppLayout({ active, children }) {
             </a>
           ))}
         </nav>
+        <button
+          type="button"
+          className="app-logout"
+          title={`Logged in as ${user.username}`}
+          onClick={handleLogout}
+        >
+          {logoutFailed ? 'Try again' : 'Log out'}
+        </button>
       </header>
       <main className="app-main">{children}</main>
     </div>

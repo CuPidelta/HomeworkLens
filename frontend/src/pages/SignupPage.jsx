@@ -1,15 +1,19 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { api } from '../api.js'
 import emailIcon from '../assets/auth/email.png'
 import userIcon from '../assets/auth/user.png'
+import { AuthContext } from '../AuthContext.js'
 import AuthBrand from '../components/auth/AuthBrand.jsx'
 import AuthField from '../components/auth/AuthField.jsx'
 import PasswordField from '../components/auth/PasswordField.jsx'
 import '../components/auth/auth.css'
 
 function SignupPage() {
+  const { setUser } = useContext(AuthContext)
   const [message, setMessage] = useState('')
+  const [sending, setSending] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
 
@@ -18,8 +22,19 @@ function SignupPage() {
       return
     }
 
-    // TODO: send the form to the backend once it has a signup route.
-    setMessage('Sign up is not connected to the server yet.')
+    setMessage('')
+    setSending(true)
+    try {
+      const data = await api('/signup', {
+        username: form.get('username'),
+        email: form.get('email'),
+        password: form.get('password'),
+      })
+      setUser(data.user)
+    } catch (error) {
+      setMessage(error.message)
+      setSending(false)
+    }
   }
 
   return (
@@ -33,6 +48,7 @@ function SignupPage() {
             label="Username"
             type="text"
             name="username"
+            maxLength={50}
             autoComplete="username"
           />
           <AuthField
@@ -45,6 +61,8 @@ function SignupPage() {
           <PasswordField
             label="Password"
             name="password"
+            minLength={8}
+            maxLength={128}
             autoComplete="new-password"
           />
           <PasswordField
@@ -52,7 +70,7 @@ function SignupPage() {
             name="confirmPassword"
             autoComplete="new-password"
           />
-          <button type="submit" className="auth-submit">
+          <button type="submit" className="auth-submit" disabled={sending}>
             Create account
           </button>
         </form>

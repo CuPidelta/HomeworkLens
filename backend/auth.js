@@ -1,0 +1,163 @@
+const Crypto = require("crypto");
+const { promisify } = require("util");
+const Express = require("express");
+const Db = require("./mysql_db").promise();
+
+const Router = Express.Router();
+const scrypt = promisify(Crypto.scrypt);
+
+const COOKIE = "session";
+const SESSION_DAYS = 7;
+const SCRYPT = { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 };
+
+async function hashPassword(password) {
+  const salt = Crypto.randomBytes(16);
+  const key = await scrypt(password, salt, 32, SCRYPT);
+  return `${salt.toString("hex")}:${key.toString("hex")}`;
+}
+
+async function checkPassword(password, stored) {
+  const [salt, key] = stored.split(":").map((part) => Buffer.from(part, "hex"));
+  const actual = await scrypt(password, salt, 32, SCRYPT);
+  return Crypto.timingSafeEqual(actual, key);
+}
+
+// Checked when an email is unknown, so both kinds of failed login take as long.
+const dummyHash = hashPassword(Crypto.randomBytes(16).toString("hex"));
+
+function hashToken(token) {
+  return Crypto.createHash("sha256").update(token).digest("hex");
+}
+
+function readToken(req) {
+  const match = /(?:^|;\s*)session=([a-f0-9]{64})(?:;|$)/.exec(
+    req.headers.cookie ?? ""
+  );
+  return match?.[1];
+}
+
+const cookieOptions = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production"
+};
+
+async function startSession(res, userId) {
+  const token = Crypto.randomBytes(32).toString("hex");
+
+  await Db.query("DELETE FROM sessions WHERE expires_at < NOW()");
+  await Db.query(
+    "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, NOW() + INTERVAL ? DAY)",
+    [hashToken(token), userId, SESSION_DAYS]
+  );
+  res.cookie(COOKIE, token, {
+    ...cookieOptions,
+    maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000
+  });
+}
+
+function readText(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function findSignupProblem(username, email, password) {
+  if (!username || username.length > 50) {
+    return "Enter a username of up to 50 characters.";
+  }
+  if (email.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return "Enter a valid email address.";
+  }
+  if (typeof password !== "string" || password.length < 8) {
+    return "Use a password of at least 8 characters.";
+  }
+  if (password.length > 128) {
+    return "Use a password of up to 128 characters.";
+  }
+  return null;
+}
+
+Router.post("/signup", async (req, res) => {
+  const { password } = req.body ?? {};
+  const username = readText(req.body?.username);
+  const email = readText(req.body?.email).toLowerCase();
+
+  const problem = findSignupProblem(username, email, password);
+  if (problem) {
+    return res.status(400).json({ error: problem });
+  }
+
+  let userId;
+  try {
+    const [result] = await Db.query(
+      "INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)",
+      [username, email, await hashPassword(password)]
+    );
+    userId = result.insertId;
+  } catch (Err) {
+    if (Err.code !== "ER_DUP_ENTRY") {
+      throw Err;
+    }
+    const field = Err.message.includes("users_email") ? "email" : "username";
+    return res.status(409).json({ error: `That ${field} is already used.` });
+  }
+
+  await startSession(res, userId);
+  res.status(201).json({ user: { id: userId, username, email } });
+});
+
+Router.post("/login", async (req, res) => {
+  const { password } = req.body ?? {};
+  const email = readText(req.body?.email).toLowerCase();
+
+  if (!email || typeof password !== "string" || password.length > 128) {
+    return res.status(401).json({ error: "Wrong email or password." });
+  }
+
+  const [rows] = await Db.query(
+    "SELECT id, username, email, password_hash FROM users WHERE email = ?",
+    [email]
+  );
+  const user = rows[0];
+  const matches = await checkPassword(
+    password,
+    user ? user.password_hash : await dummyHash
+  );
+
+  if (!user || !matches) {
+    return res.status(401).json({ error: "Wrong email or password." });
+  }
+
+  await startSession(res, user.id);
+  res.json({
+    user: { id: user.id, username: user.username, email: user.email }
+  });
+});
+
+Router.post("/logout", async (req, res) => {
+  const token = readToken(req);
+  if (token) {
+    await Db.query("DELETE FROM sessions WHERE token_hash = ?", [
+      hashToken(token)
+    ]);
+  }
+  res.clearCookie(COOKIE, cookieOptions);
+  res.json({ user: null });
+});
+
+// Who is logged in? Sends { user: null } when nobody is.
+Router.get("/me", async (req, res) => {
+  const token = readToken(req);
+  if (!token) {
+    return res.json({ user: null });
+  }
+
+  const [rows] = await Db.query(
+    `SELECT users.id, users.username, users.email
+     FROM sessions JOIN users ON users.id = sessions.user_id
+     WHERE sessions.token_hash = ? AND sessions.expires_at > NOW()`,
+    [hashToken(token)]
+  );
+  res.json({ user: rows[0] ?? null });
+});
+
+module.exports = Router;
