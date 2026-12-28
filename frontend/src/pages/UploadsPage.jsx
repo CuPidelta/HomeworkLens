@@ -1,10 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { api, uploadFile } from '../api.js'
 import AppLayout from '../components/layout/AppLayout.jsx'
 import './UploadsPage.css'
 
 const acceptedTypes = ['PDF', 'JPG', 'JPEG', 'PNG']
+const maxFileSize = 20 * 1024 * 1024
 
 const statuses = {
+  uploading: 'Uploading...',
+  failed: 'Upload failed',
   ready: 'Ready',
   processed: 'Processed',
   processing: 'Processing...',
@@ -12,70 +16,91 @@ const statuses = {
   rejected: 'Rejected: unsupported format',
 }
 
-// Sample rows from the design, shown until the user adds a file.
-const sampleUploads = [
-  {
-    id: 1,
-    student: 'S-001',
-    name: 'S-001_essay.pdf',
-    type: 'PDF',
-    status: 'processed',
-  },
-  {
-    id: 2,
-    student: 'S-002',
-    name: 'S-002_page1.jpg',
-    type: 'JPG',
-    status: 'processing',
-  },
-  {
-    id: 3,
-    student: 'S-003',
-    name: 'S-002_scan.png',
-    type: 'PNG',
-    status: 'unreadable',
-  },
-  {
-    id: 4,
-    student: 'S-004',
-    name: 'S-004_report.docx',
-    type: 'DOCX',
-    status: 'rejected',
-  },
-]
+let lastLocalId = 0
 
-function describeFile(file, id) {
+// A row for a file that is not on the server yet.
+function describeFile(file) {
   const dot = file.name.lastIndexOf('.')
-  const type = dot > 0 ? file.name.slice(dot + 1).toUpperCase() : '—'
+  const type = dot > 0 ? file.name.slice(dot + 1).toUpperCase() : null
 
   return {
-    id,
-    file,
+    id: `local-${++lastLocalId}`,
     // Student codes come from file names such as "S-001_essay.pdf".
-    student: file.name.match(/^S-\d+/i)?.[0].toUpperCase() ?? '—',
+    student: file.name.match(/^S-\d+/i)?.[0].toUpperCase() ?? null,
     name: file.name,
     type,
-    status: acceptedTypes.includes(type) ? 'ready' : 'rejected',
+    status: acceptedTypes.includes(type) ? 'uploading' : 'rejected',
   }
 }
 
 function UploadsPage() {
-  const [uploads, setUploads] = useState([])
+  // null until the list has loaded.
+  const [uploads, setUploads] = useState(null)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [mode, setMode] = useState('multimodal')
   const [message, setMessage] = useState('')
 
-  const rows = uploads.length > 0 ? uploads : sampleUploads
+  useEffect(() => {
+    let ignore = false
+    api('/uploads')
+      .then((data) => !ignore && setUploads(data.uploads))
+      .catch((error) => {
+        if (!ignore) {
+          setLoadFailed(true)
+          setMessage(error.message)
+        }
+      })
+    return () => {
+      ignore = true
+    }
+  }, [])
 
-  function addFiles(fileList) {
-    const files = [...fileList]
+  let emptyText = 'No files uploaded yet.'
+  if (!uploads) {
+    emptyText = loadFailed
+      ? 'Your files could not be loaded.'
+      : 'Loading files…'
+  }
+
+  function replaceRow(id, changes) {
+    setUploads((current) =>
+      current.map((row) => (row.id === id ? { ...row, ...changes } : row)),
+    )
+  }
+
+  async function addFiles(fileList) {
+    if (!uploads) {
+      return
+    }
+
+    const added = [...fileList].map((file) => ({
+      file,
+      row: describeFile(file),
+    }))
     setMessage('')
-    setUploads((current) => [
-      ...current,
-      ...files.map((file, index) =>
-        describeFile(file, current.length + index + 1),
-      ),
-    ])
+    setUploads((current) => [...current, ...added.map(({ row }) => row)])
+
+    // One at a time, so a big batch doesn't overload the server.
+    for (const { file, row } of added) {
+      if (row.status === 'rejected') {
+        continue
+      }
+      if (file.size > maxFileSize) {
+        replaceRow(row.id, { status: 'failed' })
+        setMessage(`${file.name} is larger than 20 MB.`)
+        continue
+      }
+      try {
+        const { upload } = await uploadFile(file)
+        replaceRow(row.id, upload)
+      } catch (error) {
+        replaceRow(row.id, {
+          status: error.status === 415 ? 'rejected' : 'failed',
+        })
+        setMessage(error.message)
+      }
+    }
   }
 
   function handleDrop(event) {
@@ -93,12 +118,12 @@ function UploadsPage() {
   function handleSubmit(event) {
     event.preventDefault()
 
-    if (!uploads.some((upload) => upload.status === 'ready')) {
+    if (!uploads?.some((upload) => upload.status === 'ready')) {
       setMessage('Add at least one PDF, JPG or PNG file first.')
       return
     }
 
-    // TODO: send the files, rubric and mode to the backend once it has a route.
+    // TODO: start the analysis once the backend has a route for it.
     setMessage('Analysis is not connected to the server yet.')
   }
 
@@ -128,6 +153,7 @@ function UploadsPage() {
               <input
                 type="file"
                 multiple
+                disabled={!uploads}
                 accept=".pdf,.jpg,.jpeg,.png"
                 onChange={handleBrowse}
               />
@@ -183,11 +209,18 @@ function UploadsPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {!uploads?.length && (
+                <tr>
+                  <td className="files-empty" colSpan={4}>
+                    {emptyText}
+                  </td>
+                </tr>
+              )}
+              {uploads?.map((row) => (
                 <tr key={row.id}>
-                  <td className="file-student">{row.student}</td>
+                  <td className="file-student">{row.student ?? '—'}</td>
                   <td className="file-name">{row.name}</td>
-                  <td>{row.type}</td>
+                  <td>{row.type ?? '—'}</td>
                   <td className="file-status">
                     <span className={`status status--${row.status}`}>
                       {statuses[row.status]}

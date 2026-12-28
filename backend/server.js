@@ -3,6 +3,7 @@ const Cors = require("cors");
 const Db = require("./mysql_db");
 const Auth = require("./auth");
 const Rubric = require("./rubric");
+const Uploads = require("./uploads");
 
 
 const App = Express();
@@ -13,6 +14,7 @@ App.use(Express.json());
 
 App.use("/api", Auth.Router);
 App.use("/api", Rubric);
+App.use("/api", Uploads);
 
 // Test route
 // App.get("/", (req, res) => {
@@ -97,6 +99,9 @@ App.delete("/students/:id", (req, res) => {
 App.use((Err, req, res, next) => {
   if (res.headersSent) {
     return next(Err);
+  }
+  if (Err.status === 413) {
+    return res.status(413).json({ error: "That is too large to send." });
   }
   if (Err.status >= 400 && Err.status < 500) {
     return res.status(Err.status).json({ error: "Invalid request." });

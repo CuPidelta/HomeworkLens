@@ -254,11 +254,13 @@
   color: var(--green-dark);
 }
 
-.status--processing {
+.status--processing,
+.status--uploading {
   background: #f6e773;
   color: #96733c;
 }
 
+.status--failed,
 .status--unreadable,
 .status--rejected {
   background: #eb8b8d;
@@ -320,6 +322,7 @@
       border: 0;
     }
 
+    .files-empty,
     .file-name,
     .file-status {
       grid-column: 1 / -1;
