@@ -31,28 +31,38 @@ function LoginPage() {
   }
 
   return (
-    <main className="auth">
-      <section className="auth-card">
-        <h1>Log in to your Account</h1>
+    <main className="auth auth--login">
+      <section className="auth-form">
+        <p className="auth-eyebrow">{'HOMEWORKLENS  /  ACCESS'}</p>
+        <h1>
+          Welcome <span>back</span>
+        </h1>
+        <p className="auth-intro">Sign in to your HomeworkLens workspace.</p>
         <form onSubmit={handleSubmit}>
           <AuthField
             icon={emailIcon}
             label="Email"
             type="email"
             name="email"
+            placeholder="name@example.com"
             autoComplete="email"
           />
           <PasswordField
             label="Password"
             name="password"
+            placeholder="Enter your password"
             autoComplete="current-password"
           />
-          <button type="submit" className="auth-submit" disabled={sending}>
-            Login
+          <button
+            type="submit"
+            className="button button--primary auth-submit"
+            disabled={sending}
+          >
+            Sign in
           </button>
         </form>
         <p className="auth-switch">
-          Doesn’t have account yet? <a href="#signup">Signup</a>
+          Don’t have an account? <a href="#signup">Sign up</a>
         </p>
         <p className="auth-message" role="status">
           {message}

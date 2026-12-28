@@ -1,8 +1,11 @@
 function AuthField({ icon, label, ...inputProps }) {
   return (
     <label className="auth-field">
-      <img src={icon} alt="" />
-      <input placeholder={label} aria-label={label} required {...inputProps} />
+      <span className="auth-label">{label}</span>
+      <span className="auth-control">
+        <img src={icon} alt="" />
+        <input required {...inputProps} />
+      </span>
     </label>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, deleteUpload, uploadFile } from '../api.js'
 import AppLayout from '../components/layout/AppLayout.jsx'
+import PageHeader from '../components/layout/PageHeader.jsx'
 import './UploadsPage.css'
 
 const acceptedTypes = ['PDF', 'JPG', 'JPEG', 'PNG']
@@ -176,10 +177,10 @@ function UploadsPage() {
   return (
     <AppLayout active="#uploads">
       <div className="uploads">
-        <h1>Upload assignments</h1>
-        <p className="uploads-hint">
-          PDF, JPG/JPEG or PNG, Other formats are rejected.
-        </p>
+        <PageHeader
+          title="Upload assignments"
+          subtitle="Upload PDF, JPG/JPEG, or PNG files, then choose a rubric and analysis mode."
+        />
 
         <div className="uploads-top">
           <section
@@ -192,9 +193,12 @@ function UploadsPage() {
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
           >
+            <span className="drop-chip" aria-hidden="true">
+              UPLOAD
+            </span>
             <p className="drop-title">Drag and drop files here</p>
             <p>or choose files from your computer</p>
-            <label className="drop-browse">
+            <label className="button drop-browse">
               Browse files
               <input
                 type="file"
@@ -206,7 +210,7 @@ function UploadsPage() {
             </label>
           </section>
 
-          <form className="analysis" onSubmit={handleSubmit}>
+          <form className="card analysis" onSubmit={handleSubmit}>
             <label className="analysis-rubric">
               Rubric
               <select name="rubric" disabled={!rubrics?.length}>
@@ -243,7 +247,9 @@ function UploadsPage() {
                 Text-only: baseline for comparison
               </label>
             </fieldset>
-            <button type="submit">Start analysis</button>
+            <button type="submit" className="button button--primary">
+              Start analysis
+            </button>
           </form>
         </div>
 
@@ -251,14 +257,15 @@ function UploadsPage() {
           {message}
         </p>
 
-        <section className="uploads-files" aria-label="Uploaded files">
+        <section className="card uploads-files">
+          <h2>Submission queue</h2>
           <table>
             <thead>
               <tr>
-                <th scope="col">STUDENT CODE</th>
-                <th scope="col">FILE</th>
-                <th scope="col">TYPE</th>
-                <th scope="col">STATUS</th>
+                <th scope="col">Student code</th>
+                <th scope="col">File</th>
+                <th scope="col">Type</th>
+                <th scope="col">Status</th>
               </tr>
             </thead>
             <tbody>

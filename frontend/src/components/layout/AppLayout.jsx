@@ -1,5 +1,6 @@
 import { useContext, useState } from 'react'
 import { api } from '../../api.js'
+import emblem from '../../assets/auth/emblem.png'
 import { AuthContext } from '../../AuthContext.js'
 import './AppLayout.css'
 
@@ -31,7 +32,10 @@ function AppLayout({ active, children }) {
   return (
     <div className="app">
       <header className="app-header">
-        <p className="app-logo">HomeworkLens</p>
+        <p className="app-logo">
+          <img src={emblem} alt="" />
+          HomeworkLens
+        </p>
         <nav className="app-nav" aria-label="Main">
           {visibleTabs.map((tab) => (
             <a
@@ -45,7 +49,7 @@ function AppLayout({ active, children }) {
         </nav>
         <button
           type="button"
-          className="app-logout"
+          className="button app-logout"
           title={`Logged in as ${user.username} (${user.role})`}
           onClick={handleLogout}
         >

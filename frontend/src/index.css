@@ -1,19 +1,21 @@
 :root {
-  --green: #009951;
-  --green-light: #0ac86e;
-  --green-dark: #056e3d;
-  --surface: #d9d9d9;
-  --placeholder: #d1d1d6;
-  --link: #08f;
-  --text: #1a1a1a;
-  --muted: #8e8e93;
-  --action-green: #34c759;
-  --action-red: #ff383c;
+  --page: #cbd8e7;
+  --line: #d3deea;
+  --tint: #f6f9fc;
+  --navy: #122642;
+  --ink: #273f5f;
+  --muted: #50637c;
+  --teal: #096861;
+  --teal-soft: #e7f5f2;
+  --amber: #7a4b13;
+  --amber-soft: #fff1d8;
+  --red: #8f3342;
+  --red-soft: #fdeef0;
 
   font-family: 'Poppins', system-ui, 'Segoe UI', sans-serif;
   color-scheme: light;
-  color: #000;
-  background: #fff;
+  color: var(--ink);
+  background: var(--page);
 }
 
 *,
@@ -24,13 +26,86 @@
 
 body,
 h1,
+h2,
 p {
   margin: 0;
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
+  color: inherit;
+}
+
+:is(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+
+input[type='radio'] {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-radius: 50%;
+  appearance: none;
+  background: url('./assets/uploads/radio-off.svg') no-repeat center;
+  cursor: pointer;
+
+  &:checked {
+    background-image: url('./assets/uploads/radio-on.svg');
+
+    &::before {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #fff;
+      content: '';
+    }
+  }
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.button {
+  height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--teal);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--teal-soft);
+  }
+
+  &:disabled {
+    background: #e7edf4;
+    color: var(--muted);
+    cursor: default;
+  }
+}
+
+.button--primary {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: #fff;
+
+  &:hover {
+    background: #07544e;
+  }
 }
 
 .delete-button {
@@ -43,14 +118,10 @@ input {
   background: none;
   font-size: 15px;
   line-height: 1;
-  color: #8c0e10;
+  color: var(--red);
   cursor: pointer;
 
   &:hover {
-    background: #eb8b8d;
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--green-dark);
+    background: var(--red-soft);
   }
 }

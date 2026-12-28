@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import samplePage from '../assets/results/sample-page.png'
 import AppLayout from '../components/layout/AppLayout.jsx'
+import PageHeader from '../components/layout/PageHeader.jsx'
 import './ResultsPage.css'
 
 // Sample result from the design, until the backend can provide one.
 const sampleResult = [
   {
     id: 1,
-    criterion: 'Thesis and Focus',
+    criterion: 'Thesis and focus',
     score: '18',
     max: 20,
     comment:
@@ -79,35 +80,36 @@ function ResultsPage() {
   return (
     <AppLayout active="#results">
       <div className="results">
-        <header className="results-header">
-          <div>
-            <h1>S-001_essay.pdf</h1>
-            <p>Essay rubric (sample) · Multimodal mode · Sample data</p>
-          </div>
+        <PageHeader
+          title="S-001_essay.pdf"
+          subtitle="Essay rubric (sample) · Multimodal mode · Sample data"
+        >
           <p className="results-badge">Awaiting review</p>
-        </header>
+        </PageHeader>
 
         <div className="results-body">
-          <figure className="results-page">
-            <figcaption>Page 1 of 2</figcaption>
+          <figure className="card results-page">
+            <h2>Submission preview</h2>
             <img src={samplePage} alt="Page 1 of the assignment" />
+            <figcaption>Page 1 of 2</figcaption>
           </figure>
 
           <form onSubmit={handleSubmit}>
             <section className="results-total">
               <div>
-                <p>{scoresEdited ? 'Edited total' : 'AI suggested total'}</p>
+                <p>{scoresEdited ? 'Edited total' : 'AI-suggested total'}</p>
                 <p className="results-sum">
                   <strong>{total}</strong> / {maxTotal}
                 </p>
               </div>
               <p className="results-note">
-                Edit any score or comment before releasing to the student.
+                Edit any score or comment before releasing it to the
+                student.
               </p>
             </section>
 
             {items.map((item) => (
-              <section key={item.id} className="result-card">
+              <section key={item.id} className="card result-card">
                 <h2>{item.criterion}</h2>
                 <label className="result-score">
                   <input
@@ -120,7 +122,7 @@ function ResultsPage() {
                     value={item.score}
                     onChange={(event) => updateItem(item.id, event)}
                   />
-                  /{item.max}
+                  / {item.max}
                 </label>
                 <textarea
                   name="comment"
@@ -133,10 +135,18 @@ function ResultsPage() {
 
             <div className="results-actions">
               <p role="status">{message}</p>
-              <button type="submit" value="save" className="results-save">
+              <button
+                type="submit"
+                value="save"
+                className="button results-save"
+              >
                 Save edits
               </button>
-              <button type="submit" value="release" className="results-release">
+              <button
+                type="submit"
+                value="release"
+                className="button button--primary results-release"
+              >
                 Approve and release
               </button>
             </div>

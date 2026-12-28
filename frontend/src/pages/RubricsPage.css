@@ -1,252 +1,223 @@
 .rubric-card {
-  padding: calc(45 * var(--u)) calc(57 * var(--u)) calc(48 * var(--u))
-    calc(36 * var(--u));
-  border-radius: calc(35 * var(--u));
-  background: var(--surface);
+  min-height: calc(580 * var(--u));
+  padding: calc(6 * var(--u)) calc(23 * var(--u)) calc(38 * var(--u));
+}
 
-  h1 {
-    margin: 0 0 calc(19 * var(--u)) calc(11 * var(--u));
-    font-size: calc(32 * var(--u));
-    font-weight: 600;
-  }
+.rubric-loading {
+  padding: 24px;
 }
 
 .rubric-title {
   display: flex;
   align-items: center;
-  gap: calc(30 * var(--u));
-  margin: 0 0 calc(25 * var(--u)) calc(11 * var(--u));
-  font-size: max(14px, 24 * var(--u));
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: calc(9 * var(--u));
 
   label {
     display: flex;
-    flex: 1;
     align-items: center;
-    gap: calc(20 * var(--u));
+    gap: 12px;
     min-width: 0;
+    font-size: max(13px, 15 * var(--u));
+    font-weight: 600;
+    color: var(--muted);
   }
 
   :is(input, select) {
-    flex: 1;
+    width: calc(520 * var(--u));
     min-width: 0;
-    height: calc(50 * var(--u));
-    padding: 0 calc(24 * var(--u));
-    border: 0;
-    border-radius: calc(38 * var(--u));
+    height: max(38px, 44 * var(--u));
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
     background: #fff;
-    font: inherit;
-    color: inherit;
-  }
-
-  select {
-    padding-right: calc(50 * var(--u));
-    appearance: none;
-    background: #fff url('../assets/uploads/arrow-down.png') no-repeat right
-      calc(16 * var(--u)) center / calc(26 * var(--u)) calc(28 * var(--u));
-    text-overflow: ellipsis;
+    font-size: max(15px, 18 * var(--u));
+    font-weight: 600;
+    color: var(--navy);
   }
 
   input {
-    box-shadow: inset 0 0 0 2px var(--action-green);
+    border-color: var(--teal);
   }
 
-  button {
-    height: calc(50 * var(--u));
-    padding: 0 calc(20 * var(--u));
-    border: 0;
-    border-radius: calc(18 * var(--u));
-    background: var(--action-green);
-    white-space: nowrap;
-    color: var(--text);
+  /* Reads as the card's title, like in the design, until it is opened. */
+  select {
+    width: auto;
+    max-width: 100%;
+    padding-right: 44px;
+    border-color: transparent;
+    appearance: none;
+    background: url('../assets/uploads/arrow-down.png') no-repeat right 16px
+      center / 16px;
+    text-overflow: ellipsis;
     cursor: pointer;
 
     &:hover {
-      filter: brightness(0.93);
+      border-color: var(--line);
     }
   }
 
-  :is(input, select, button):focus-visible {
-    outline: 3px solid var(--green-dark);
-    outline-offset: 2px;
+  .button {
+    height: max(38px, 42 * var(--u));
+    font-size: max(14px, 15 * var(--u));
   }
 }
 
 .rubric-row {
   position: relative;
   display: grid;
-  grid-template-columns: 75fr 308fr 716fr 129fr;
+  grid-template-columns: 40fr 328fr 714fr 113fr;
   align-items: center;
-  column-gap: calc(8 * var(--u));
-  font-size: calc(32 * var(--u));
-  text-align: center;
+  column-gap: calc(14 * var(--u));
+  padding: 0 calc(23 * var(--u)) 0 calc(20 * var(--u));
+  font-weight: 600;
 
   input {
     width: 100%;
     min-width: 0;
-    height: calc(50 * var(--u));
-    padding: 0 calc(16 * var(--u));
-    border: 0;
-    border-radius: calc(38 * var(--u));
+    height: max(38px, 48 * var(--u));
+    padding: 0 calc(18 * var(--u));
+    border: 1px solid var(--line);
+    border-radius: 8px;
     background: #fff;
-    font-size: calc(24 * var(--u));
-    color: inherit;
-    text-align: center;
+    text-overflow: ellipsis;
+  }
 
-    &:focus-visible {
-      outline: 3px solid var(--green-dark);
+  .rubric-criterion {
+    font-size: max(12px, 17 * var(--u));
+    font-weight: 600;
+    color: var(--navy);
+  }
+
+  .rubric-description {
+    padding: 0 calc(20 * var(--u));
+    font-size: max(13px, 16 * var(--u));
+    font-weight: 400;
+  }
+
+  .rubric-score {
+    justify-self: end;
+    width: calc(104 * var(--u));
+    text-align: center;
+  }
+
+  input.rubric-score {
+    padding: 0 4px;
+    appearance: textfield;
+    background: var(--tint);
+    font-size: max(14px, 18 * var(--u));
+    font-weight: 600;
+    color: var(--navy);
+
+    &::-webkit-inner-spin-button {
+      appearance: none;
     }
   }
 
   /* Sits in the card's right margin, so the design's columns stay put. */
   .delete-button {
     position: absolute;
-    right: calc(-46 * var(--u));
+    right: -6px;
+    width: max(22px, 28 * var(--u));
   }
+}
 
-  .rubric-criterion {
-    font-size: calc(20 * var(--u));
-  }
+.rubric-head {
+  height: max(36px, 45 * var(--u));
+  border-radius: 8px;
+  background: var(--tint);
+  font-size: max(13px, 15 * var(--u));
+  color: var(--muted);
 
-  .rubric-score {
-    justify-self: end;
-    width: calc(122 * var(--u));
-  }
-
-  input.rubric-score {
-    font-size: calc(32 * var(--u));
-    appearance: textfield;
-
-    &::-webkit-inner-spin-button {
-      appearance: none;
-    }
+  span:nth-child(2),
+  span:nth-child(3) {
+    padding-left: calc(24 * var(--u));
   }
 }
 
 .rubric-list {
   display: grid;
-  gap: calc(25 * var(--u));
-  margin: calc(15 * var(--u)) 0 0;
+  gap: calc(19 * var(--u));
+  margin: calc(15 * var(--u)) 0 calc(38 * var(--u));
   padding: 0;
   list-style: none;
 
   &.is-editing input {
-    box-shadow: inset 0 0 0 2px var(--action-green);
-  }
-}
-
-.rubric-total {
-  margin: calc(39 * var(--u)) 0 calc(10 * var(--u));
-  font-size: calc(24 * var(--u));
-  text-align: right;
-}
-
-.rubric-tools,
-.rubric-actions {
-  display: flex;
-  align-items: center;
-
-  button {
-    height: calc(61 * var(--u));
-    border: 0;
-    border-radius: calc(18 * var(--u));
-    font-size: calc(24 * var(--u));
-    color: var(--text);
-    cursor: pointer;
-
-    &:hover {
-      filter: brightness(0.93);
-    }
-
-    &:focus-visible {
-      outline: 3px solid var(--green-dark);
-      outline-offset: 2px;
-    }
+    border-color: var(--teal);
   }
 }
 
 .rubric-tools {
-  gap: calc(30 * var(--u));
-  margin-left: calc(13 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 calc(16 * var(--u));
+  padding-top: calc(18 * var(--u));
+  border-top: 1px solid var(--line);
 
   p {
-    font-size: max(13px, 18 * var(--u));
+    font-size: 14px;
+    color: var(--muted);
   }
 
-  button {
-    border: calc(5 * var(--u)) solid #000;
-    background: #fff;
-  }
-
-  .rubric-add {
-    width: calc(208 * var(--u));
-    padding: 0;
-    border-color: var(--action-green);
-    color: var(--action-green);
-    white-space: nowrap;
+  .button {
+    padding: 0 23px;
   }
 
   .rubric-edit {
-    width: calc(112 * var(--u));
+    width: 90px;
+  }
+
+  .rubric-total {
+    margin-left: auto;
+    font-size: max(15px, 17 * var(--u));
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--navy);
   }
 }
 
 .rubric-actions {
-  gap: calc(17 * var(--u));
-  margin: calc(15 * var(--u)) calc(17 * var(--u)) 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: calc(24 * var(--u));
 
   p {
     flex: 1;
-    font-size: max(14px, 20 * var(--u));
   }
 
   .rubric-cancel {
-    width: calc(145 * var(--u));
-    background: var(--action-red);
+    width: 116px;
   }
 
   .rubric-save {
-    width: calc(195 * var(--u));
-    background: var(--action-green);
+    width: 140px;
   }
 }
 
 @media (max-width: 800px) {
   .rubric-card {
-    padding: 20px 16px;
-
-    h1 {
-      margin-left: 0;
-    }
+    padding: 14px;
   }
 
   .rubric-title {
     flex-wrap: wrap;
-    gap: 10px;
-    margin: 12px 0 16px;
-    font-size: 16px;
+    margin-bottom: 16px;
 
     label {
-      flex-basis: 100%;
-      gap: 10px;
-    }
-
-    :is(input, select, button) {
-      height: 44px;
+      flex: 1 1 100%;
     }
 
     :is(input, select) {
-      padding-left: 14px;
+      flex: 1;
+      height: 44px;
+      font-size: 16px;
     }
 
     select {
-      padding-right: 36px;
-      background-position-x: right 10px;
-      background-size: 18px;
-    }
-
-    button {
-      padding: 0 16px;
-      border-radius: 10px;
+      border-color: var(--line);
     }
   }
 
@@ -257,67 +228,55 @@
   .rubric-row {
     grid-template-columns: 24px 1fr 64px;
     gap: 6px 8px;
+    padding: 0;
 
-    input,
-    .rubric-criterion,
-    input.rubric-score {
-      height: 40px;
+    input {
+      height: 42px;
       padding: 0 10px;
-      font-size: 16px;
     }
 
     .rubric-criterion {
-      padding: 0 6px;
       font-size: min(3.5vw, 16px);
     }
 
     .rubric-score {
-      width: 100%;
       grid-area: 1 / 3;
+      width: 100%;
     }
 
     .rubric-description {
       grid-area: 2 / 1 / auto / -1;
+      padding: 0 10px;
       font-size: min(3.5vw, 16px);
     }
-  }
 
-  /* No side margin on phones, so the button gets its own line. */
-  .rubric-row .delete-button {
-    position: static;
-    grid-area: 3 / 1 / auto / -1;
-    justify-self: end;
+    /* No side margin on phones, so the button gets its own line. */
+    .delete-button {
+      position: static;
+      grid-area: 3 / 1 / auto / -1;
+      justify-self: end;
+      width: 28px;
+    }
   }
 
   .rubric-tools {
     flex-wrap: wrap;
-    gap: 10px 16px;
-    margin-left: 0;
+    margin: 0;
+    padding-top: 14px;
 
-    p {
+    p:not(.rubric-total) {
+      order: 1;
       flex-basis: 100%;
     }
   }
 
-  .rubric-total,
-  .rubric-tools button,
-  .rubric-actions button {
-    font-size: 16px;
-  }
-
-  .rubric-tools .rubric-add {
-    width: 150px;
-  }
-
-  .rubric-tools button,
-  .rubric-actions button {
-    height: 44px;
+  .rubric-tools .button {
+    padding: 0 14px;
   }
 
   .rubric-actions {
     flex-wrap: wrap;
     justify-content: flex-end;
-    margin-inline: 0;
 
     p {
       flex-basis: 100%;

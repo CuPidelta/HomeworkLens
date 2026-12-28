@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import AppLayout from '../components/layout/AppLayout.jsx'
+import PageHeader from '../components/layout/PageHeader.jsx'
 import './RubricsPage.css'
 
 const minCriteria = 5
+
+const header = (
+  <PageHeader
+    title="Rubric editor"
+    subtitle="Set the criteria and point values used to score written assignments."
+  />
+)
 
 // Sample rubric from the design, shown until the user saves their own.
 const sampleTitle = 'Essay rubric (sample)'
@@ -157,19 +165,19 @@ function RubricsPage() {
   if (!rubrics) {
     return (
       <AppLayout active="#rubrics">
-        <section className="rubric-card">
-          <h1>Rubrics Editor</h1>
-          <p role="status">{message || 'Loading…'}</p>
-        </section>
+        {header}
+        <p className="card rubric-loading" role="status">
+          {message || 'Loading…'}
+        </p>
       </AppLayout>
     )
   }
 
   return (
     <AppLayout active="#rubrics">
+      {header}
       <form onSubmit={handleSave}>
-        <section className="rubric-card">
-          <h1>Rubrics Editor</h1>
+        <section className="card rubric-card">
           <div className="rubric-title">
             {editing ? (
               <label>
@@ -202,8 +210,13 @@ function RubricsPage() {
               </label>
             )}
             {!editing && (
-              <button type="button" disabled={sending} onClick={startNewRubric}>
-                + New Rubric
+              <button
+                type="button"
+                className="button"
+                disabled={sending}
+                onClick={startNewRubric}
+              >
+                + New rubric
               </button>
             )}
           </div>
@@ -211,7 +224,7 @@ function RubricsPage() {
             <span>No.</span>
             <span>Criterion</span>
             <span>Description</span>
-            <span className="rubric-score">Score</span>
+            <span className="rubric-score">Points</span>
           </div>
           <ol className={editing ? 'rubric-list is-editing' : 'rubric-list'}>
             {rows.map((row, index) => {
@@ -223,7 +236,7 @@ function RubricsPage() {
 
               return (
                 <li key={row.id} className="rubric-row">
-                  <span>{index + 1}.</span>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
                   <input
                     {...fieldProps}
                     className="rubric-criterion"
@@ -267,19 +280,18 @@ function RubricsPage() {
               )
             })}
           </ol>
-          <p className="rubric-total">Total : {total} pts</p>
           <div className="rubric-tools">
             <button
               type="button"
-              className="rubric-add"
+              className="button rubric-add"
               disabled={sending}
               onClick={addCriterion}
             >
-              + Add Criterion
+              + Add criterion
             </button>
             <button
               type="button"
-              className="rubric-edit"
+              className="button rubric-edit"
               disabled={sending}
               aria-pressed={editing}
               onClick={startEditing}
@@ -289,20 +301,25 @@ function RubricsPage() {
             {editing && rows.length <= minCriteria && (
               <p>A rubric needs at least {minCriteria} criteria.</p>
             )}
+            <p className="rubric-total">Total: {total} points</p>
           </div>
         </section>
         <div className="rubric-actions">
           <p role="status">{message}</p>
           <button
             type="button"
-            className="rubric-cancel"
+            className="button rubric-cancel"
             disabled={sending}
             onClick={handleCancel}
           >
             Cancel
           </button>
-          <button type="submit" className="rubric-save" disabled={sending}>
-            Save
+          <button
+            type="submit"
+            className="button button--primary rubric-save"
+            disabled={sending}
+          >
+            Save rubric
           </button>
         </div>
       </form>

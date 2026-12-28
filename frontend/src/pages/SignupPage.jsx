@@ -41,11 +41,15 @@ function SignupPage() {
   return (
     <main className="auth auth--signup">
       <AuthBrand />
-      <section className="auth-card">
-        <h1>Create your Account</h1>
+      <section className="auth-form">
+        <p className="auth-eyebrow">{'HOMEWORKLENS  /  ACCESS'}</p>
+        <h1>Create your account</h1>
+        <p className="auth-intro">
+          Set up your HomeworkLens account to get started.
+        </p>
         <form onSubmit={handleSubmit}>
           <fieldset className="auth-role">
-            <legend>Role</legend>
+            <legend className="auth-label">Role</legend>
             <label>
               <input type="radio" name="role" value="instructor" required />
               Instructor
@@ -60,6 +64,7 @@ function SignupPage() {
             label="Username"
             type="text"
             name="username"
+            placeholder="Choose a username"
             maxLength={50}
             autoComplete="username"
           />
@@ -68,26 +73,33 @@ function SignupPage() {
             label="Email"
             type="email"
             name="email"
+            placeholder="name@example.com"
             autoComplete="email"
           />
           <PasswordField
             label="Password"
             name="password"
+            placeholder="Enter your password"
             minLength={8}
             maxLength={128}
             autoComplete="new-password"
           />
           <PasswordField
-            label="Confirm Password"
+            label="Confirm password"
             name="confirmPassword"
+            placeholder="Re-enter your password"
             autoComplete="new-password"
           />
-          <button type="submit" className="auth-submit" disabled={sending}>
+          <button
+            type="submit"
+            className="button button--primary auth-submit"
+            disabled={sending}
+          >
             Create account
           </button>
         </form>
         <p className="auth-switch">
-          Already have account ? <a href="#login">Login</a>
+          Already have an account? <a href="#login">Sign in</a>
         </p>
         <p className="auth-message" role="status">
           {message}

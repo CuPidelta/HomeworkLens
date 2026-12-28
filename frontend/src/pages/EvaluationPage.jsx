@@ -1,20 +1,20 @@
 import { useState } from 'react'
-import dash from '../assets/evaluation/dash.png'
 import AppLayout from '../components/layout/AppLayout.jsx'
+import PageHeader from '../components/layout/PageHeader.jsx'
 import './EvaluationPage.css'
 
 const metrics = [
-  { key: 'mae', label: 'MAE', note: 'Lower is closer to the instructor' },
+  { key: 'mae', label: 'MAE', note: 'Lower means scores are closer.' },
   {
     key: 'spearman',
     label: 'Spearman’s rank',
-    note: 'Higher is closer ranking',
+    note: 'Higher means closer rankings.',
   },
-  { key: 'icc', label: 'ICC', note: 'Higher is more consistent' },
+  { key: 'icc', label: 'ICC', note: 'Higher means greater agreement.' },
   {
     key: 'processed',
     label: 'Processing success',
-    note: 'Files fully processed',
+    note: 'Share of files fully processed.',
   },
 ]
 
@@ -23,12 +23,12 @@ const comparisons = [
   { key: 'mae', label: 'MAE', max: 100 },
   { key: 'spearman', label: 'Spearman’s rank', max: 1 },
   { key: 'icc', label: 'ICC', max: 1 },
-  { key: 'feedback', label: 'Feedback quality (1-5)', max: 5 },
+  { key: 'feedback', label: 'Feedback quality (1–5)', max: 5 },
 ]
 
 const modes = [
-  { key: 'multimodal', label: 'Multimodal', legend: 'Multimodal (top bar)' },
-  { key: 'text', label: 'Text-only', legend: 'Text-only (bottom bar)' },
+  { key: 'multimodal', label: 'Multimodal' },
+  { key: 'text', label: 'Text-only' },
 ]
 
 const errorTypes = [
@@ -36,10 +36,6 @@ const errorTypes = [
   { key: 'scoring', label: 'Scoring errors' },
   { key: 'feedback', label: 'Feedback-generation errors' },
 ]
-
-function Value({ value }) {
-  return value ?? <img src={dash} alt="No value yet" />
-}
 
 function Bar({ mode, measure, value }) {
   const hasValue = value != null
@@ -76,28 +72,31 @@ function EvaluationPage({ evaluation }) {
   return (
     <AppLayout active="#evaluation">
       <div className="evaluation">
-        <header className="evaluation-header">
-          <div>
-            <h1>Evaluation dashboard</h1>
-            <p>
-              AI-human agreement, multimodal vs. text only, and error counts.
-              Values appear after evaluation runs.
-            </p>
-          </div>
+        <PageHeader
+          title="Evaluation dashboard"
+          subtitle="Track AI–instructor agreement, compare analysis modes, and review processing errors."
+        >
           <div className="evaluation-export">
-            <button type="button" onClick={handleExport}>
-              Export Result
+            <button type="button" className="button" onClick={handleExport}>
+              Export results
             </button>
             <p role="status">{message}</p>
           </div>
-        </header>
+        </PageHeader>
+
+        {!evaluation && (
+          <p className="evaluation-status">
+            No evaluation results yet. Metrics and export become available after
+            an evaluation run.
+          </p>
+        )}
 
         <dl className="metric-cards">
           {metrics.map((metric) => (
-            <div key={metric.key}>
+            <div key={metric.key} className="card">
               <dt>{metric.label}</dt>
               <dd className="metric-value">
-                <Value value={evaluation?.metrics[metric.key]} />
+                {evaluation?.metrics[metric.key] ?? '—'}
               </dd>
               <dd className="metric-note">{metric.note}</dd>
             </div>
@@ -105,8 +104,11 @@ function EvaluationPage({ evaluation }) {
         </dl>
 
         <div className="evaluation-panels">
-          <section className="compare">
-            <h2>Multimodal vs. Text-only</h2>
+          <section className="card compare">
+            <h2>Multimodal vs. text-only</h2>
+            {!evaluation && (
+              <p className="panel-note">No comparison data yet.</p>
+            )}
             <ul className="compare-rows">
               {comparisons.map((measure) => (
                 <li key={measure.key}>
@@ -128,19 +130,24 @@ function EvaluationPage({ evaluation }) {
               {modes.map((mode) => (
                 <li key={mode.key}>
                   <span className={`compare-fill--${mode.key}`} />
-                  {mode.legend}
+                  {mode.label}
                 </li>
               ))}
             </ul>
           </section>
 
-          <section className="errors">
+          <section className="card errors">
             <h2>Error frequency</h2>
+            {!evaluation && (
+              <p className="panel-note">
+                Counts appear after an evaluation run.
+              </p>
+            )}
             <table>
               <thead>
                 <tr>
-                  <th scope="col">TYPE</th>
-                  <th scope="col">COUNT</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Count</th>
                   <th scope="col">%</th>
                 </tr>
               </thead>
@@ -148,12 +155,8 @@ function EvaluationPage({ evaluation }) {
                 {errorTypes.map((type) => (
                   <tr key={type.key}>
                     <th scope="row">{type.label}</th>
-                    <td>
-                      <Value value={evaluation?.errors[type.key].count} />
-                    </td>
-                    <td>
-                      <Value value={evaluation?.errors[type.key].percent} />
-                    </td>
+                    <td>{evaluation?.errors[type.key].count ?? '—'}</td>
+                    <td>{evaluation?.errors[type.key].percent ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>
