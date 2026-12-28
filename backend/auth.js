@@ -121,7 +121,46 @@ function findSignupProblem(username, email, password, role) {
   return null;
 }
 
-Router.post("/signup", async (req, res) => {
+// Counts wrong tries only (those answered with 401), and forgets them after
+// 15 minutes.
+function limitWrongTries(limit, keyGenerator, options) {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit,
+    keyGenerator,
+    skipSuccessfulRequests: true,
+    requestWasSuccessful: (req, res) => res.statusCode !== 401,
+    message: { error: "Too many wrong attempts. Try again in 15 minutes." },
+    ...options
+  });
+}
+
+// Hashing first gives both sides the same length, which the comparison needs.
+function isInstructorCode(value) {
+  const code = process.env.INSTRUCTOR_CODE?.trim();
+  return (
+    Boolean(code) &&
+    Crypto.timingSafeEqual(
+      Buffer.from(hashToken(readText(value))),
+      Buffer.from(hashToken(code))
+    )
+  );
+}
+
+if (!process.env.INSTRUCTOR_CODE?.trim()) {
+  console.warn(
+    "INSTRUCTOR_CODE is missing in backend/.env, so nobody can sign up as an instructor."
+  );
+}
+
+// Students need no code, so someone else's wrong tries don't block them.
+const instructorCodeLimit = limitWrongTries(
+  20,
+  (req) => ipKeyGenerator(req.ip),
+  { skip: (req) => req.body?.role !== "instructor" }
+);
+
+Router.post("/signup", instructorCodeLimit, async (req, res) => {
   const { password, role } = req.body ?? {};
   const username = readText(req.body?.username);
   const email = readText(req.body?.email).toLowerCase();
@@ -129,6 +168,11 @@ Router.post("/signup", async (req, res) => {
   const problem = findSignupProblem(username, email, password, role);
   if (problem) {
     return res.status(400).json({ error: problem });
+  }
+  if (role === "instructor" && !isInstructorCode(req.body.instructorCode)) {
+    return res.status(401).json({
+      error: "Wrong instructor code. Ask the HomeworkLens team for it."
+    });
   }
 
   let userId;
@@ -151,23 +195,11 @@ Router.post("/signup", async (req, res) => {
   res.status(201).json({ user: { id: userId, username, email, role } });
 });
 
-// Counts wrong passwords only, and forgets them after 15 minutes.
-function limitWrongLogins(limit, keyGenerator) {
-  return rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit,
-    keyGenerator,
-    skipSuccessfulRequests: true,
-    requestWasSuccessful: (req, res) => res.statusCode !== 401,
-    message: { error: "Too many wrong attempts. Try again in 15 minutes." }
-  });
-}
-
 const loginLimits = [
   // Per address: high, because a whole class can share one.
-  limitWrongLogins(50, (req) => ipKeyGenerator(req.ip)),
+  limitWrongTries(50, (req) => ipKeyGenerator(req.ip)),
   // Per account and address, so a stranger can't lock someone else out.
-  limitWrongLogins(
+  limitWrongTries(
     10,
     (req) => `${ipKeyGenerator(req.ip)} ${readText(req.body?.email).toLowerCase()}`
   )

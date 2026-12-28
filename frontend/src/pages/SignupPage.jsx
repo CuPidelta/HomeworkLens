@@ -1,6 +1,7 @@
 import { useContext, useState } from "react";
 import { api } from "../api.js";
 import emailIcon from "../assets/auth/email.png";
+import lockIcon from "../assets/auth/lock.png";
 import userIcon from "../assets/auth/user.png";
 import { AuthContext } from "../AuthContext.js";
 import AuthBrand from "../components/auth/AuthBrand.jsx";
@@ -10,6 +11,7 @@ import "../components/auth/auth.css";
 
 function SignupPage() {
   const { setUser } = useContext(AuthContext);
+  const [role, setRole] = useState("");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -29,7 +31,8 @@ function SignupPage() {
         username: form.get("username"),
         email: form.get("email"),
         password: form.get("password"),
-        role: form.get("role"),
+        role,
+        instructorCode: form.get("instructorCode"),
       });
       setUser(data.user);
     } catch (error) {
@@ -48,7 +51,10 @@ function SignupPage() {
           Set up your HomeworkLens account to get started.
         </p>
         <form onSubmit={handleSubmit}>
-          <fieldset className="auth-role">
+          <fieldset
+            className="auth-role"
+            onChange={(event) => setRole(event.target.value)}
+          >
             <legend className="auth-label">Role</legend>
             <label>
               <input type="radio" name="role" value="instructor" required />
@@ -59,6 +65,17 @@ function SignupPage() {
               Student
             </label>
           </fieldset>
+          {role === "instructor" && (
+            <AuthField
+              icon={lockIcon}
+              label="Instructor code"
+              type="text"
+              name="instructorCode"
+              placeholder="Enter instructor code"
+              maxLength={100}
+              autoComplete="off"
+            />
+          )}
           <AuthField
             icon={userIcon}
             label="Username"
