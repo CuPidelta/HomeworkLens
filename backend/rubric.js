@@ -1,5 +1,5 @@
 const Express = require("express");
-const Db = require("./mysql_db").promise();
+const Db = require("./db");
 const { requireInstructor } = require("./auth");
 
 const Router = Express.Router();
@@ -50,53 +50,54 @@ async function saveRubric(req, res, id) {
     return res.status(400).json({ error: problem });
   }
 
-  const connection = await Db.getConnection();
+  const connection = await Db.connect();
   try {
-    await connection.beginTransaction();
+    await connection.query("BEGIN");
     let rubricId = id;
 
     if (id === undefined) {
-      const [result] = await connection.query(
-        "INSERT INTO rubrics (user_id, title) VALUES (?, ?)",
+      const { rows } = await connection.query(
+        "INSERT INTO rubrics (user_id, title) VALUES ($1, $2) RETURNING id",
         [req.user.id, title]
       );
-      rubricId = result.insertId;
+      rubricId = rows[0].id;
     } else {
       // Locks the rubric, so two saves at once run one after the other.
-      const [rows] = await connection.query(
-        "SELECT id FROM rubrics WHERE id = ? AND user_id = ? FOR UPDATE",
+      const { rows } = await connection.query(
+        "SELECT id FROM rubrics WHERE id = $1 AND user_id = $2 FOR UPDATE",
         [id, req.user.id]
       );
       if (rows.length === 0) {
-        await connection.rollback();
+        await connection.query("ROLLBACK");
         return res.status(404).json({ error: "That rubric no longer exists." });
       }
-      await connection.query("UPDATE rubrics SET title = ? WHERE id = ?", [
+      await connection.query("UPDATE rubrics SET title = $1 WHERE id = $2", [
         title,
         id
       ]);
-      await connection.query("DELETE FROM criteria WHERE rubric_id = ?", [id]);
+      await connection.query("DELETE FROM criteria WHERE rubric_id = $1", [id]);
     }
 
     await connection.query(
-      "INSERT INTO criteria (rubric_id, position, criterion, description, score) VALUES ?",
+      `INSERT INTO criteria (rubric_id, position, criterion, description, score)
+       SELECT $1, position, criterion, description, score
+       FROM UNNEST($2::text[], $3::text[], $4::int[])
+         WITH ORDINALITY AS list (criterion, description, score, position)`,
       [
-        criteria.map((row, index) => [
-          rubricId,
-          index + 1,
-          row.criterion,
-          row.description,
-          row.score
-        ])
+        rubricId,
+        criteria.map((row) => row.criterion),
+        criteria.map((row) => row.description),
+        criteria.map((row) => row.score)
       ]
     );
-    await connection.commit();
+    await connection.query("COMMIT");
     res
       .status(id === undefined ? 201 : 200)
       .json({ rubric: { id: rubricId, title, criteria } });
   } catch (Err) {
-    await connection.rollback();
-    if (Err.code === "ER_DUP_ENTRY") {
+    await connection.query("ROLLBACK");
+    // 23505 means the title is already in the table.
+    if (Err.code === "23505") {
       return res
         .status(409)
         .json({ error: "You already have a rubric with that title." });
@@ -108,10 +109,10 @@ async function saveRubric(req, res, id) {
 }
 
 Router.get("/rubrics", requireInstructor, async (req, res) => {
-  const [rows] = await Db.query(
+  const { rows } = await Db.query(
     `SELECT rubrics.id, rubrics.title, criteria.criterion, criteria.description, criteria.score
      FROM rubrics JOIN criteria ON criteria.rubric_id = rubrics.id
-     WHERE rubrics.user_id = ?
+     WHERE rubrics.user_id = $1
      ORDER BY rubrics.id, criteria.position`,
     [req.user.id]
   );
@@ -129,7 +130,7 @@ Router.get("/rubrics", requireInstructor, async (req, res) => {
 Router.post("/rubrics", requireInstructor, (req, res) => saveRubric(req, res));
 
 Router.put("/rubrics/:id", requireInstructor, (req, res) => {
-  const id = /^\d{1,10}$/.test(req.params.id) ? Number(req.params.id) : 0;
+  const id = /^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
   return saveRubric(req, res, id);
 });
 

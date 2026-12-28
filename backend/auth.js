@@ -1,7 +1,7 @@
 const Crypto = require("crypto");
 const { promisify } = require("util");
 const Express = require("express");
-const Db = require("./mysql_db").promise();
+const Db = require("./db");
 
 const Router = Express.Router();
 const scrypt = promisify(Crypto.scrypt);
@@ -48,7 +48,7 @@ async function startSession(res, userId) {
 
   await Db.query("DELETE FROM sessions WHERE expires_at < NOW()");
   await Db.query(
-    "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, NOW() + INTERVAL ? DAY)",
+    "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, NOW() + $3 * INTERVAL '1 day')",
     [hashToken(token), userId, SESSION_DAYS]
   );
   res.cookie(COOKIE, token, {
@@ -63,10 +63,10 @@ async function findUser(req) {
     return null;
   }
 
-  const [rows] = await Db.query(
+  const { rows } = await Db.query(
     `SELECT users.id, users.username, users.email, users.role
      FROM sessions JOIN users ON users.id = sessions.user_id
-     WHERE sessions.token_hash = ? AND sessions.expires_at > NOW()`,
+     WHERE sessions.token_hash = $1 AND sessions.expires_at > NOW()`,
     [hashToken(token)]
   );
   return rows[0] ?? null;
@@ -127,16 +127,17 @@ Router.post("/signup", async (req, res) => {
 
   let userId;
   try {
-    const [result] = await Db.query(
-      "INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)",
+    const { rows } = await Db.query(
+      "INSERT INTO users (username, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id",
       [username, email, await hashPassword(password), role]
     );
-    userId = result.insertId;
+    userId = rows[0].id;
   } catch (Err) {
-    if (Err.code !== "ER_DUP_ENTRY") {
+    // 23505 means the name or email is already in the table.
+    if (Err.code !== "23505") {
       throw Err;
     }
-    const field = Err.message.includes("users_email") ? "email" : "username";
+    const field = Err.constraint === "users_email" ? "email" : "username";
     return res.status(409).json({ error: `That ${field} is already used.` });
   }
 
@@ -152,8 +153,8 @@ Router.post("/login", async (req, res) => {
     return res.status(401).json({ error: "Wrong email or password." });
   }
 
-  const [rows] = await Db.query(
-    "SELECT id, username, email, password_hash, role FROM users WHERE email = ?",
+  const { rows } = await Db.query(
+    "SELECT id, username, email, password_hash, role FROM users WHERE LOWER(email) = $1",
     [email]
   );
   const user = rows[0];
@@ -180,7 +181,7 @@ Router.post("/login", async (req, res) => {
 Router.post("/logout", async (req, res) => {
   const token = readToken(req);
   if (token) {
-    await Db.query("DELETE FROM sessions WHERE token_hash = ?", [
+    await Db.query("DELETE FROM sessions WHERE token_hash = $1", [
       hashToken(token)
     ]);
   }

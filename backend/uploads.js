@@ -1,12 +1,11 @@
 const Crypto = require("crypto");
-const Fs = require("fs/promises");
 const Path = require("path");
 const Express = require("express");
-const Db = require("./mysql_db").promise();
+const Db = require("./db");
 const { requireInstructor } = require("./auth");
+const { saveFile, deleteFile } = require("./storage");
 
 const Router = Express.Router();
-const UPLOAD_DIR = process.env.UPLOAD_DIR || Path.join(__dirname, "uploads");
 
 const PNG_START = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const JPG_START = Buffer.from([0xff, 0xd8, 0xff]);
@@ -20,6 +19,13 @@ const contentChecks = {
   PNG: (data) => data.subarray(0, 8).equals(PNG_START)
 };
 
+const contentTypes = {
+  PDF: "application/pdf",
+  JPG: "image/jpeg",
+  JPEG: "image/jpeg",
+  PNG: "image/png"
+};
+
 function toUpload(row) {
   return {
     id: row.id,
@@ -31,8 +37,8 @@ function toUpload(row) {
 }
 
 Router.get("/uploads", requireInstructor, async (req, res) => {
-  const [rows] = await Db.query(
-    "SELECT id, student_code, file_name, file_type, status FROM uploads WHERE user_id = ? ORDER BY id",
+  const { rows } = await Db.query(
+    "SELECT id, student_code, file_name, file_type, status FROM uploads WHERE user_id = $1 ORDER BY id",
     [req.user.id]
   );
   res.json({ uploads: rows.map(toUpload) });
@@ -67,31 +73,29 @@ Router.post(
 
     // Stored under a random name, so the original name never becomes a path.
     const storedName = Crypto.randomUUID();
-    const storedPath = Path.join(UPLOAD_DIR, storedName);
     const student = name.match(/^S-\d{1,18}/i)?.[0].toUpperCase() ?? null;
 
-    await Fs.mkdir(UPLOAD_DIR, { recursive: true });
-    await Fs.writeFile(storedPath, req.body, { flag: "wx" });
+    await saveFile(storedName, req.body, contentTypes[type]);
 
     try {
-      const [result] = await Db.query(
-        "INSERT INTO uploads (user_id, student_code, file_name, file_type, stored_name) VALUES (?, ?, ?, ?, ?)",
+      const { rows } = await Db.query(
+        "INSERT INTO uploads (user_id, student_code, file_name, file_type, stored_name) VALUES ($1, $2, $3, $4, $5) RETURNING id",
         [req.user.id, student, name, type, storedName]
       );
       res.status(201).json({
-        upload: { id: result.insertId, student, name, type, status: "ready" }
+        upload: { id: rows[0].id, student, name, type, status: "ready" }
       });
     } catch (Err) {
-      await Fs.rm(storedPath, { force: true });
+      await deleteFile(storedName);
       throw Err;
     }
   }
 );
 
 Router.delete("/uploads/:id", requireInstructor, async (req, res) => {
-  const id = /^\d{1,10}$/.test(req.params.id) ? Number(req.params.id) : 0;
-  const [rows] = await Db.query(
-    "SELECT stored_name FROM uploads WHERE id = ? AND user_id = ?",
+  const id = /^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
+  const { rows } = await Db.query(
+    "SELECT stored_name FROM uploads WHERE id = $1 AND user_id = $2",
     [id, req.user.id]
   );
   if (rows.length === 0) {
@@ -99,8 +103,8 @@ Router.delete("/uploads/:id", requireInstructor, async (req, res) => {
   }
 
   // File first: if this fails, the row stays and deleting can be tried again.
-  await Fs.rm(Path.join(UPLOAD_DIR, rows[0].stored_name), { force: true });
-  await Db.query("DELETE FROM uploads WHERE id = ? AND user_id = ?", [
+  await deleteFile(rows[0].stored_name);
+  await Db.query("DELETE FROM uploads WHERE id = $1 AND user_id = $2", [
     id,
     req.user.id
   ]);
